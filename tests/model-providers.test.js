@@ -5,7 +5,7 @@ import { onRequestPost, onRequestGet } from "../functions/api/chat.js";
 
 test("provider availability reflects server-side secrets only", () => {
   assert.deepEqual(listAvailableProviders({ GROQ_API_KEY: "g" }).map(item => [item.id, item.available]), [
-    ["groq", true], ["anthropic", false], ["google", false], ["deepseek", false], ["houshyar_local", false], ["cloudflare_ai", false]
+    ["groq", true], ["anthropic", false], ["google", false], ["deepseek", false], ["openrouter", false], ["openai", false], ["houshyar_local", false], ["cloudflare_ai", false]
   ]);
   assert.equal(resolveProvider({ CLAUDE_API_KEY: "c" }, "auto", "balanced").provider, "anthropic");
 });
@@ -209,7 +209,7 @@ test("chat API enables Google grounding only for an explicitly selected Gemini p
 });
 test("DeepSeek appears as a server-secret-backed fourth provider and supports deep-mode routing", () => {
   assert.deepEqual(listAvailableProviders({ DEEPSEEK_API_KEY: "d" }).map(item => [item.id, item.available]), [
-    ["groq", false], ["anthropic", false], ["google", false], ["deepseek", true], ["houshyar_local", false], ["cloudflare_ai", false]
+    ["groq", false], ["anthropic", false], ["google", false], ["deepseek", true], ["openrouter", false], ["openai", false], ["houshyar_local", false], ["cloudflare_ai", false]
   ]);
   assert.equal(resolveProvider({ GROQ_API_KEY: "g", DEEPSEEK_API_KEY: "d" }, "auto", "deep").provider, "deepseek");
   assert.deepEqual(resolveProvider({ GROQ_API_KEY: "g" }, "deepseek", "balanced"), {
@@ -389,4 +389,72 @@ test("OpenRouter is selectable, detected by health, and serves chat without othe
     const health = await onRequestGet({ env: { OPENROUTER_API_KEY: "test-openrouter-secret" } });
     assert.equal((await health.json()).providers.find(item => item.id === "openrouter").available, true);
   } finally { globalThis.fetch = originalFetch; }
+});
+
+test("OpenAI GPT-6 adapter uses Responses API and maps reply and usage without exposing its key", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, init) => {
+    captured = { url, headers: init.headers, body: JSON.parse(init.body) };
+    return new Response(JSON.stringify({
+      id: "resp_test",
+      model: "gpt-6-luna",
+      output: [{ type: "message", content: [{ type: "output_text", text: "پاسخ آزمایشی GPT-6" }] }],
+      usage: { input_tokens: 11, output_tokens: 6, total_tokens: 17 }
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const result = await requestModel({
+      provider: "openai",
+      env: { OPENAI_API_KEY: "openai-test-secret" },
+      messages: [{ role: "system", content: "system rules" }, { role: "user", content: "سلام" }]
+    });
+    assert.equal(captured.url, "https://api.openai.com/v1/responses");
+    assert.equal(captured.headers.Authorization, "Bearer openai-test-secret");
+    assert.equal(captured.body.model, "gpt-6-luna");
+    assert.equal(captured.body.store, false);
+    assert.deepEqual(captured.body.input, [
+      { role: "system", content: "system rules" },
+      { role: "user", content: "سلام" }
+    ]);
+    assert.equal(result.reply, "پاسخ آزمایشی GPT-6");
+    assert.deepEqual(result.usage, { promptTokens: 11, completionTokens: 6, totalTokens: 17 });
+    assert.equal(JSON.stringify(result).includes("openai-test-secret"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("chat API serves OpenAI only when the server-side provider key is configured", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    id: "resp_chat_test",
+    model: "gpt-6-luna",
+    output: [{ type: "message", content: [{ type: "output_text", text: "سلام از GPT-6" }] }],
+    usage: { input_tokens: 2, output_tokens: 4, total_tokens: 6 }
+  }), { status: 200, headers: { "content-type": "application/json" } });
+  try {
+    const request = new Request("https://houshyar.example/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: "سلام", provider: "openai", mode: "balanced" })
+    });
+    const response = await onRequestPost({ request, env: { OPENAI_API_KEY: "test-openai-secret" } });
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.provider, "openai");
+    assert.equal(data.reply, "سلام از GPT-6");
+    assert.equal(data.model, "gpt-6-luna");
+    assert.equal(JSON.stringify(data).includes("test-openai-secret"), false);
+    const health = await onRequestGet({ env: { OPENAI_API_KEY: "test-openai-secret" } });
+    assert.equal((await health.json()).providers.find(item => item.id === "openai").available, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("OpenAI can be explicitly selected but is not an automatic paid fallback", () => {
+  assert.equal(resolveProvider({ OPENAI_API_KEY: "test" }, "openai", "balanced").provider, "openai");
+  assert.equal(resolveProvider({ OPENAI_API_KEY: "test" }, "auto", "balanced").error, "PROVIDER_NOT_CONFIGURED");
+  assert.equal(resolveProvider({ OPENAI_API_KEY: "test", AI_DEFAULT_PROVIDER: "openai" }, "auto", "balanced").provider, "openai");
 });
