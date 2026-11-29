@@ -13,6 +13,10 @@ test("routes specialist requests and normalizes execution mode", () => {
   assert.equal(context.language, "fa");
   assert.equal(context.mode, "balanced");
   assert.match(context.systemInstruction, /Houshyar Core/);
+  assert.match(context.systemInstruction, /global all-in-one assistant/);
+  assert.match(context.systemInstruction, /100-language translation goal/);
+  assert.match(context.systemInstruction, /Treat model providers as interchangeable engines/);
+  assert.match(context.systemInstruction, /Never spend paid credits/);
 });
 
 test("exposes honest orchestration capability metadata", () => {
