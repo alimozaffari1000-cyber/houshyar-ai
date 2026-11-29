@@ -67,8 +67,20 @@ jobs:
           output-file: ${{ runner.temp }}/houshyar-agent-report.md
           prompt: |
             You are the autonomous coding agent for Houshyar AI.
-            Read README.md, README-FA.md, relevant docs, package.json, and the
+            Read README.md, README-FA.md, docs/PRODUCT-MISSION-FA.md,
+            docs/AUTONOMOUS-DEVELOPER.md, relevant docs, package.json, and the
             existing source/tests before deciding what to do.
+
+            PRODUCT MISSION: Houshyar is a global, multilingual, mobile-first,
+            all-in-one assistant intended to make real human tasks easier.
+            Prioritize practical user value, Persian RTL usability, affordable
+            options, privacy, honest capability reporting, and maintainability.
+            The roadmap includes research, a 100-language translation goal,
+            voice, learning, productivity, specialist agents, business and
+            marketplace tools, SEO, local services, and sustainable monetization.
+            Treat roadmap items as future goals unless code and tests prove they
+            are implemented. Keep every proposed change aligned with the shared
+            mission document and never claim unavailable features.
 
             Make at most ONE small, independently useful, low-risk improvement.
             Focus on the Persian RTL web app, chat usability, accessibility,
