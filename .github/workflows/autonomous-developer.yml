@@ -51,7 +51,7 @@ jobs:
 
       - name: Install project dependencies
         if: steps.guard.outputs.enabled == 'true'
-        run: npm install --ignore-scripts --no-audit
+        run: npm install --no-audit
 
       - name: Run Codex with DeepSeek through OpenRouter
         id: codex
@@ -155,7 +155,7 @@ jobs:
           raw = subprocess.check_output(
               ["git", "diff", "--name-only", "-z"], text=False
           )
-          paths = [p.decode() for p in raw.split(b"\\0") if p]
+          paths = [p.decode() for p in raw.split(b"\0") if p]
           allowed_roots = ("src/", "public/", "docs/")
           allowed_names = {"README.md", "README-FA.md"}
           test_suffixes = (".test.js", ".test.mjs", ".spec.js", ".spec.mjs")
@@ -170,7 +170,7 @@ jobs:
                   rejected.append(path)
           if rejected:
               print("Rejected paths outside the autonomous agent allowlist:")
-              print("\\n".join(rejected))
+              print("\n".join(rejected))
               sys.exit(1)
           print(f"Validated {len(paths)} changed path(s).")
           PY
