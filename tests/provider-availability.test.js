@@ -4,7 +4,7 @@ import { applyProviderAvailability, loadProviderAvailability } from "../src/prov
 
 function makeSelect() {
   return {
-    options: ["auto", "groq", "anthropic", "google", "deepseek", "cloudflare_ai"].map(value => ({
+    options: ["auto", "groq", "anthropic", "google", "deepseek", "openrouter", "openai", "cloudflare_ai"].map(value => ({
       value,
       textContent: value.toUpperCase(),
       disabled: false,
@@ -20,6 +20,8 @@ test("disables providers that are not configured and keeps automatic selection e
     { id: "anthropic", available: false },
     { id: "google", available: false },
     { id: "deepseek", available: false },
+    { id: "openrouter", available: false },
+    { id: "openai", available: false },
     { id: "cloudflare_ai", available: false }
   ]);
   assert.equal(select.options[0].disabled, false);
@@ -41,10 +43,11 @@ test("loads provider availability from the chat status endpoint", async () => {
   const fetcher = async (url, options) => {
     assert.equal(url, "/api/chat");
     assert.equal(options.method, "GET");
-    return { ok: true, json: async () => ({ providers: [{ id: "cloudflare_ai", available: true }] }) };
+    return { ok: true, json: async () => ({ providers: [{ id: "openai", available: true }, { id: "cloudflare_ai", available: true }] }) };
   };
   assert.equal(await loadProviderAvailability(select, fetcher), true);
-  assert.equal(select.options[5].disabled, false);
+  assert.equal(select.options[6].disabled, false);
+  assert.equal(select.options[7].disabled, false);
 });
 
 test("keeps the interface usable when provider status cannot be fetched", async () => {
