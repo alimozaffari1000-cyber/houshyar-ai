@@ -14,9 +14,11 @@ test("creates a single-specialist plan without extra model calls", () => {
 test("adds review roles for code changes and financial risk", () => {
   const plan = buildAgentPlan("کدنویسی و بررسی هزینه و بودجه");
   assert.equal(plan.primary.id, "developer");
-  assert.ok(plan.reviewers.includes("qa"));
-  assert.ok(plan.reviewers.includes("analyst"));
-  assert.equal(plan.estimatedModelCalls, 1);
+  assert.deepEqual(plan.reviewers, ["qa"]);
+  assert.equal(plan.estimatedModelCalls, 2);
+  const financialPlan = buildAgentPlan("بررسی هزینه و بودجه");
+  assert.deepEqual(financialPlan.reviewers, ["analyst"]);
+  assert.equal(financialPlan.estimatedModelCalls, 2);
 });
 
 test("keeps sensitive actions behind explicit approval", () => {
