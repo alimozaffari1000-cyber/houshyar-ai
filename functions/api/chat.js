@@ -257,7 +257,7 @@ export async function onRequestPost({ request, env }) {
     request.signal.removeEventListener("abort", abortFromClient);
   }
   let finalReply = result.reply;
-  let agentReview = { status: "not_required", reviewer: null, modelCalls: 1 };
+  let agentReview = { status: "not_required", reviewer: null, modelCalls: 1, usage: null };
 
   if (agentPlan.reviewers.length > 0 && !controller.signal.aborted) {
     const reviewerId = agentPlan.reviewers[0];
@@ -280,9 +280,9 @@ export async function onRequestPost({ request, env }) {
       });
       if (typeof reviewed.reply === "string" && reviewed.reply.trim()) {
         finalReply = reviewed.reply.trim();
-        agentReview = { status: "completed", reviewer: reviewerId, modelCalls: 2 };
+        agentReview = { status: "completed", reviewer: reviewerId, modelCalls: 2, usage: reviewed.usage || null };
       } else {
-        agentReview = { status: "unavailable", reviewer: reviewerId, modelCalls: 2 };
+        agentReview = { status: "unavailable", reviewer: reviewerId, modelCalls: 2, usage: null };
       }
     } catch {
       // Preserve the primary answer if the optional review fails.
