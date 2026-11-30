@@ -25,7 +25,7 @@ export function buildAgentPlan(message) {
     primary: { id: specialist.id, label: specialist.label },
     reviewers,
     estimatedModelCalls: needsReview ? 2 : 1,
-    executionMode: "planning_only",
+    executionMode: needsReview ? "same_model_two_pass_review" : "single_model_specialist",
     autonomousTools: false,
     approvalRequiredFor: ["external_actions", "production_changes", "payments", "account_or_data_changes"]
   });
