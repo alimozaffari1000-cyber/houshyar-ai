@@ -14,8 +14,10 @@ export function buildAgentPlan(message) {
   const reviewers = REVIEW_RULES
     .filter(([, pattern]) => pattern.test(safeMessage))
     .map(([id]) => id)
-    .filter(id => id !== specialist.id);
-  const needsReview = reviewers.length > 0 || COMPLEXITY.test(safeMessage);
+    .filter(id => id !== specialist.id)
+    .slice(0, 1);
+  if (reviewers.length === 0 && COMPLEXITY.test(safeMessage)) reviewers.push("qa");
+  const needsReview = reviewers.length > 0;
 
   return Object.freeze({
     version: "1.0.0",
