@@ -286,7 +286,7 @@ export async function onRequestPost({ request, env }) {
       }
     } catch {
       // Preserve the primary answer if the optional review fails.
-      agentReview = { status: "unavailable", reviewer: reviewerId, modelCalls: 2 };
+      agentReview = { status: "unavailable", reviewer: reviewerId, modelCalls: 2, usage: null };
     } finally {
       clearTimeout(reviewTimeout);
       request.signal.removeEventListener("abort", abortReviewFromClient);
