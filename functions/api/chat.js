@@ -2,6 +2,7 @@ import { checkChatRateLimit } from "./_lib/chat-rate-limit.js";
 import { getSessionUser } from "./_lib/auth.js";
 import { reserveDailyChat, releaseDailyChat } from "./_lib/daily-quota.js";
 import { buildCoreContext, getCoreCapabilities } from "./_lib/houshyar-core.js";
+import { buildAgentPlan } from "./_lib/agent-plan.js";
 import { resolveProvider, requestModel, listAvailableProviders } from "./_lib/model-providers.js";
 
 const MAX_BODY_BYTES = 32 * 1024;
@@ -168,6 +169,8 @@ export async function onRequestPost({ request, env }) {
           : (groqModelByMode[requestedMode] || providerChoice.model);
   const coreContext = buildCoreContext({ message: latest, mode: requestedMode });
   const selectedAgent = coreContext.agent;
+  // Planning is deterministic and local: it adds no model call or provider cost.
+  const agentPlan = buildAgentPlan(latest);
   const messages = [
     { role: "system", content: coreContext.systemInstruction },
     ...safeHistory,
@@ -222,7 +225,7 @@ export async function onRequestPost({ request, env }) {
         totalTokens: sum.totalTokens + item.usage.totalTokens
       }), { promptTokens: 0, completionTokens: 0, totalTokens: 0 }) : null;
       const reply = comparison.map((item, index) => "مدل " + (index + 1) + " (" + item.provider + " / " + item.model + ")\\n" + item.reply).join("\\n\\n━━━━━━━━━━━━━━━━━━━━\\n\\n");
-      return json({ reply, compare: true, comparison, usage, provider: "comparison", providers: comparison.map(item => item.provider), agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn }, core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language } });
+      return json({ reply, compare: true, comparison, usage, provider: "comparison", providers: comparison.map(item => item.provider), agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn }, agentPlan, core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language } });
     } catch {
       await releaseQuota();
       return json({ error: "COMPARISON_FAILED", message: "مقایسه مدل‌ها کامل نشد. کلیدها، اعتبار حساب و دسترسی مدل‌ها را بررسی کنید." }, 502);
@@ -260,6 +263,7 @@ export async function onRequestPost({ request, env }) {
     usage: result.usage,
     sources: Array.isArray(result.sources) ? result.sources : [],
     agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn },
+    agentPlan,
     core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language }
   });
 }
