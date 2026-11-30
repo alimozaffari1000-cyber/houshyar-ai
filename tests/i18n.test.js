@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { localeOptions, translate, localeDirection } from "../src/i18n.js";
+import { readFile } from "node:fs/promises";
 
 test("locale foundation includes Persian, English and multiple global languages", () => {
   const codes = localeOptions.map(item => item.code);
@@ -85,4 +86,21 @@ test("locale selector accessible name is translated in every supported locale", 
   }
   assert.equal(translate("localeSelectLabel", "fa"), "زبان رابط کاربری");
   assert.equal(translate("localeSelectLabel", "en"), "Interface language");
+});
+
+
+test("automatic voice reply toggle is localized in every supported locale", async () => {
+  for (const { code } of localeOptions) {
+    const value = translate("autoSpeak", code);
+    assert.notEqual(value, "autoSpeak", code);
+    assert.ok(value.trim().length > 0, code);
+    if (code !== "fa" && code !== "en") {
+      assert.notEqual(value, translate("autoSpeak", "en"), code + " fell back to English");
+    }
+  }
+  assert.equal(translate("autoSpeak", "fa"), "پاسخ صوتی خودکار");
+  assert.equal(translate("autoSpeak", "en"), "Automatic voice replies");
+
+  const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.ok(main.includes("${t('autoSpeak',locale)}"), "chat UI should render the localized voice toggle label");
 });
