@@ -3,6 +3,7 @@ import { getSessionUser } from "./_lib/auth.js";
 import { reserveDailyChat, releaseDailyChat } from "./_lib/daily-quota.js";
 import { buildCoreContext, getCoreCapabilities } from "./_lib/houshyar-core.js";
 import { buildAgentPlan } from "./_lib/agent-plan.js";
+import { buildReviewMessages } from "./_lib/agent-review.js";
 import { resolveProvider, requestModel, listAvailableProviders } from "./_lib/model-providers.js";
 
 const MAX_BODY_BYTES = 32 * 1024;
@@ -255,8 +256,45 @@ export async function onRequestPost({ request, env }) {
     clearTimeout(timeout);
     request.signal.removeEventListener("abort", abortFromClient);
   }
+  let finalReply = result.reply;
+  let agentReview = { status: "not_required", reviewer: null, modelCalls: 1 };
+
+  if (agentPlan.reviewers.length > 0 && !controller.signal.aborted) {
+    const reviewerId = agentPlan.reviewers[0];
+    const reviewController = new AbortController();
+    const abortReviewFromClient = () => reviewController.abort("client_disconnected");
+    if (request.signal.aborted) abortReviewFromClient();
+    else request.signal.addEventListener("abort", abortReviewFromClient, { once: true });
+    const reviewTimeout = setTimeout(() => reviewController.abort("review_timeout"), 20_000);
+
+    try {
+      const reviewed = await requestModel({
+        provider: providerChoice.provider,
+        env,
+        messages: buildReviewMessages({ reviewerId, request: latest, draft: result.reply }),
+        model,
+        signal: reviewController.signal,
+        maxTokens: 1200,
+        temperature: 0.2,
+        thinking: false
+      });
+      if (typeof reviewed.reply === "string" && reviewed.reply.trim()) {
+        finalReply = reviewed.reply.trim();
+        agentReview = { status: "completed", reviewer: reviewerId, modelCalls: 2 };
+      } else {
+        agentReview = { status: "unavailable", reviewer: reviewerId, modelCalls: 2 };
+      }
+    } catch {
+      // Preserve the primary answer if the optional review fails.
+      agentReview = { status: "unavailable", reviewer: reviewerId, modelCalls: 2 };
+    } finally {
+      clearTimeout(reviewTimeout);
+      request.signal.removeEventListener("abort", abortReviewFromClient);
+    }
+  }
+
   return json({
-    reply: result.reply,
+    reply: finalReply,
     mode: requestedMode,
     provider: providerChoice.provider,
     model: result.model,
@@ -264,6 +302,7 @@ export async function onRequestPost({ request, env }) {
     sources: Array.isArray(result.sources) ? result.sources : [],
     agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn },
     agentPlan,
+    agentReview,
     core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language }
   });
 }
