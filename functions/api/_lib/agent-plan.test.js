@@ -7,7 +7,7 @@ test("creates a single-specialist plan without extra model calls", () => {
   assert.equal(plan.primary.id, "translator");
   assert.equal(plan.mode, "single_specialist");
   assert.equal(plan.estimatedModelCalls, 1);
-  assert.equal(plan.executionMode, "planning_only");
+  assert.equal(plan.executionMode, "single_model_specialist");
   assert.equal(plan.autonomousTools, false);
 });
 
