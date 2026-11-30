@@ -21,9 +21,9 @@ test("planner selects one primary specialist and keeps ordinary tasks low-cost",
 
 test("planner adds review roles for risky and implementation tasks without executing them", () => {
   const plan = buildAgentPlan("از صفر پرداخت را پیاده‌سازی و در production منتشر کن");
-  assert.ok(plan.reviewers.includes("security"));
-  assert.ok(plan.reviewers.includes("qa"));
-  assert.equal(plan.executionMode, "planning_only");
+  assert.deepEqual(plan.reviewers, ["security"]);
+  assert.equal(plan.estimatedModelCalls, 2);
+  assert.equal(plan.executionMode, "same_model_two_pass_review");
   assert.equal(plan.autonomousTools, false);
   assert.ok(plan.approvalRequiredFor.includes("payments"));
 });
