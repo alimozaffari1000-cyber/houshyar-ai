@@ -22,7 +22,7 @@ export function buildAgentPlan(message) {
     mode: needsReview ? "specialist_with_review_plan" : "single_specialist",
     primary: { id: specialist.id, label: specialist.label },
     reviewers,
-    estimatedModelCalls: 1,
+    estimatedModelCalls: needsReview ? 2 : 1,
     executionMode: "planning_only",
     autonomousTools: false,
     approvalRequiredFor: ["external_actions", "production_changes", "payments", "account_or_data_changes"]
