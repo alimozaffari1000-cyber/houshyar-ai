@@ -12,7 +12,7 @@ test("creates a single-specialist plan without extra model calls", () => {
 });
 
 test("adds review roles for code changes and financial risk", () => {
-  const plan = buildAgentPlan("پیاده‌سازی تغییر کد و بررسی هزینه و بودجه");
+  const plan = buildAgentPlan("کدنویسی و بررسی هزینه و بودجه");
   assert.equal(plan.primary.id, "developer");
   assert.ok(plan.reviewers.includes("qa"));
   assert.ok(plan.reviewers.includes("analyst"));
