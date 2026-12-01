@@ -282,12 +282,16 @@ test('marks chat API health, error, and successful responses as non-cacheable', 
 
 
 
-test('opt-in collaboration returns a bounded specialist plan without extra model calls', async () => {
+test('opt-in collaboration executes two specialist passes and returns execution metadata', async () => {
   const originalFetch = globalThis.fetch;
-  let sent;
+  const sent = [];
   globalThis.fetch = async (_url, options) => {
-    sent = JSON.parse(options.body);
-    return new Response(JSON.stringify({ choices: [{ message: { content: 'پاسخ هماهنگ‌شده' } }] }), { status: 200 });
+    sent.push(JSON.parse(options.body));
+    const content = sent.length === 1 ? 'پیش‌نویس متخصص اول' : 'پاسخ نهایی بازبینی‌شده';
+    return new Response(JSON.stringify({
+      choices: [{ message: { content } }],
+      usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 }
+    }), { status: 200 });
   };
   try {
     const response = await onRequestPost({
@@ -296,12 +300,15 @@ test('opt-in collaboration returns a bounded specialist plan without extra model
     });
     const body = await response.json();
     assert.equal(response.status, 200);
-    assert.equal(body.reply, 'پاسخ هماهنگ‌شده');
-    assert.equal(body.agentPlan.mode, 'planning_only');
-    assert.equal(body.agentPlan.independentAgentsLaunched, false);
-    assert.equal(body.agentPlan.additionalModelCalls, 0);
+    assert.equal(body.reply, 'پاسخ نهایی بازبینی‌شده');
+    assert.equal(body.agentPlan.mode, 'sequential_specialist_review');
     assert.deepEqual(body.agentPlan.steps.map(step => step.agentId), ['developer', 'analyst']);
-    assert.match(sent.messages[0].content, /COLLABORATION PLAN/);
+    assert.equal(body.collaboration.modelCalls, 2);
+    assert.equal(body.collaboration.distinctProviders, false);
+    assert.equal(sent.length, 2);
+    assert.match(sent[0].messages[0].content, /برنامه‌نویس/);
+    assert.match(sent[1].messages[0].content, /تحلیلگر/);
+    assert.match(sent[1].messages[1].content, /پیش‌نویس متخصص اول/);
   } finally {
     globalThis.fetch = originalFetch;
   }
