@@ -104,3 +104,21 @@ test("automatic voice reply toggle is localized in every supported locale", asyn
   const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
   assert.ok(main.includes("${t('autoSpeak',locale)}"), "chat UI should render the localized voice toggle label");
 });
+
+
+test("chat settings disclosure label is localized in every supported locale", async () => {
+  for (const { code } of localeOptions) {
+    const value = translate("modelSettings", code);
+    assert.notEqual(value, "modelSettings", code);
+    assert.ok(value.trim().length > 0, code);
+    if (code !== "fa" && code !== "en") {
+      assert.notEqual(value, translate("modelSettings", "en"), code + " fell back to English");
+    }
+  }
+  assert.equal(translate("modelSettings", "fa"), "تنظیمات پاسخ و مدل");
+  assert.equal(translate("modelSettings", "en"), "Response and model settings");
+
+  const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.ok(main.includes("${t('modelSettings',locale)}"), "chat settings summary should use the localized label");
+  assert.ok(!main.includes("<summary>تنظیمات پاسخ و مدل</summary>"), "hard-coded Persian summary should be removed");
+});
