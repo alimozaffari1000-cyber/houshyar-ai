@@ -171,7 +171,7 @@ export async function onRequestPost({ request, env }) {
   const selectedAgent = coreContext.agent;
   const collaborationPlan = body.collaborate === true ? buildAgentPlan(latest) : null;
   const systemInstruction = collaborationPlan
-    ? coreContext.systemInstruction + "\\n\\nCOLLABORATION PLAN (planning only; one model call):\\n" + collaborationPlan.steps.map((step, index) => `${index + 1}. ${step.label}: ${step.objective}`).join("\\n") + "\\nDo not claim independent agents were launched or that external tools were executed."
+    ? coreContext.systemInstruction + "\n\nCOLLABORATION PLAN (planning only; one model call):\n" + collaborationPlan.steps.map((step, index) => `${index + 1}. ${step.label}: ${step.objective}`).join("\n") + "\nDo not claim independent agents were launched or that external tools were executed."
     : coreContext.systemInstruction;
   const messages = [
     { role: "system", content: systemInstruction },
@@ -226,7 +226,7 @@ export async function onRequestPost({ request, env }) {
         completionTokens: sum.completionTokens + item.usage.completionTokens,
         totalTokens: sum.totalTokens + item.usage.totalTokens
       }), { promptTokens: 0, completionTokens: 0, totalTokens: 0 }) : null;
-      const reply = comparison.map((item, index) => "مدل " + (index + 1) + " (" + item.provider + " / " + item.model + ")\\n" + item.reply).join("\\n\\n━━━━━━━━━━━━━━━━━━━━\\n\\n");
+      const reply = comparison.map((item, index) => "مدل " + (index + 1) + " (" + item.provider + " / " + item.model + ")\n" + item.reply).join("\n\n━━━━━━━━━━━━━━━━━━━━\n\n");
       return json({ reply, compare: true, comparison, usage, provider: "comparison", providers: comparison.map(item => item.provider), agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn }, agentPlan: collaborationPlan, core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language } });
     } catch {
       await releaseQuota();
