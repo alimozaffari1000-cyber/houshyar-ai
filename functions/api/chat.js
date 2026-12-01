@@ -2,7 +2,7 @@ import { checkChatRateLimit } from "./_lib/chat-rate-limit.js";
 import { getSessionUser } from "./_lib/auth.js";
 import { reserveDailyChat, releaseDailyChat } from "./_lib/daily-quota.js";
 import { buildCoreContext, getCoreCapabilities } from "./_lib/houshyar-core.js";
-import { buildAgentPlan } from "./_lib/agent-orchestrator.js";
+import { buildAgentPlan, runAgentCollaboration } from "./_lib/agent-orchestrator.js";
 import { resolveProvider, requestModel, listAvailableProviders } from "./_lib/model-providers.js";
 
 const MAX_BODY_BYTES = 32 * 1024;
@@ -241,12 +241,18 @@ export async function onRequestPost({ request, env }) {
   const timeout = setTimeout(() => controller.abort("upstream_timeout"), UPSTREAM_TIMEOUT_MS);
   let result;
   try {
-    result = await requestModel({
-      provider: providerChoice.provider, env, messages, model,
-      signal: controller.signal, maxTokens: 1200, temperature: 0.5,
-      webSearch: body.webSearch === true && providerChoice.provider === "google",
-      thinking: requestedMode === "deep"
-    });
+    result = collaborationPlan
+      ? await runAgentCollaboration({
+          plan: collaborationPlan, provider: providerChoice.provider, env, messages, model,
+          signal: controller.signal, maxTokens: 1200, temperature: 0.5,
+          thinking: requestedMode === "deep", baseSystemInstruction: coreContext.systemInstruction
+        })
+      : await requestModel({
+          provider: providerChoice.provider, env, messages, model,
+          signal: controller.signal, maxTokens: 1200, temperature: 0.5,
+          webSearch: body.webSearch === true && providerChoice.provider === "google",
+          thinking: requestedMode === "deep"
+        });
   } catch {
     await releaseQuota();
     if (controller.signal.aborted) {
@@ -266,6 +272,7 @@ export async function onRequestPost({ request, env }) {
     sources: Array.isArray(result.sources) ? result.sources : [],
     agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn },
     agentPlan: collaborationPlan,
+    collaboration: result.execution || null,
     core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language }
   });
 }
