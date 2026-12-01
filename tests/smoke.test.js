@@ -135,3 +135,13 @@ test('mobile navigation initialization never binds events to a missing workspace
   assert.doesNotMatch(js, /app\.querySelector\(['"]#mobile-workspace['"]\)\.addEventListener/);
   assert.match(js, /id="mobile-account"/);
 });
+
+test('mobile conversation sidebar exposes state and supports Escape dismissal', async () => {
+  const js = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(js, /setAttribute\('aria-controls','history-sidebar'\)/);
+  assert.match(js, /setAttribute\('aria-expanded','false'\)/);
+  assert.match(js, /event\.key === 'Escape'/);
+  assert.match(js, /currentToggle\?\.focus\(\)/);
+  assert.match(js, /setAttribute\('aria-expanded','false'\)/);
+  assert.match(js, /sidebar-backdrop/);
+});
