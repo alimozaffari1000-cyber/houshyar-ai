@@ -135,3 +135,9 @@ test('mobile navigation initialization never binds events to a missing workspace
   assert.doesNotMatch(js, /app\.querySelector\(['"]#mobile-workspace['"]\)\.addEventListener/);
   assert.match(js, /id="mobile-account"/);
 });
+
+
+test('mobile chat composer keeps a readable 16px input size on small screens', async () => {
+  const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
+  assert.match(css, /main\\[data-view="chat"\\] #chat-form textarea\\{min-height:52px!important;font-size:16px!important\\}/);
+});
