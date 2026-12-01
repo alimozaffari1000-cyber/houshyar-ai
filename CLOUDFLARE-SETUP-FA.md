@@ -15,13 +15,18 @@
    - `GROQ_API_KEY` برای Groq
    - `CLAUDE_API_KEY` برای Claude / Anthropic
    - `GEMINI_API_KEY` برای Google Gemini
+   - `DEEPSEEK_API_KEY` برای DeepSeek
+   - `OPENROUTER_API_KEY` برای OpenRouter
 7. تنظیم مدل‌ها اختیاری است:
    - `GROQ_MODEL` (پیش‌فرض: `llama-3.3-70b-versatile`)
    - `CLAUDE_MODEL` (پیش‌فرض کد: `claude-sonnet-5-5`)
    - `GEMINI_MODEL` (پیش‌فرض: `gemini-2.5-flash`)
+   - `DEEPSEEK_MODEL` (پیش‌فرض کد: `deepseek-flash`)
+   - `OPENROUTER_MODEL` (پیش‌فرض کد: `openrouter/free`)
+   - `OPENROUTER_FALLBACK_MODELS` (فهرست حداکثر سه مدل جایگزین با کاما)
 8. یک بار Deploy مجدد انجام دهید.
 
-برای شروع، یک ارائه‌دهنده کافی است. انتخاب خودکار از تنظیمات موجود استفاده می‌کند؛ در حالت deep اگر کلید Claude موجود باشد، Claude انتخاب می‌شود. انتخاب دستی یک ارائه‌دهنده که Secret آن تنظیم نشده باشد، خطای پیکربندی می‌دهد.
+برای شروع، یک ارائه‌دهنده کافی است. در حالت انتخاب خودکار، اگر `AI_DEFAULT_PROVIDER` به ارائه‌دهنده فعال دیگری اشاره نکند، OpenRouter اولویت پیش‌فرض دارد؛ در حالت deep، Claude و سپس DeepSeek در صورت پیکربندی اولویت می‌گیرند. انتخاب دستی ارائه‌دهنده‌ای که Secret آن تنظیم نشده باشد، خطای پیکربندی می‌دهد. راهنمای کامل ساخت کلید و آزمایش OpenRouter در `docs/OPENROUTER-SETUP-FA.md` است.
 
 ## جست‌وجوی وب Google در چت
 - در رابط چت، ارائه‌دهنده `Google Gemini` را انتخاب کنید.
