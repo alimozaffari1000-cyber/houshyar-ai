@@ -15,11 +15,16 @@
    - `GROQ_API_KEY` برای Groq
    - `CLAUDE_API_KEY` برای Claude / Anthropic
    - `GEMINI_API_KEY` برای Google Gemini
+   - `OPENAI_API_KEY` برای مدل‌های OpenAI / GPT
 7. تنظیم مدل‌ها اختیاری است:
    - `GROQ_MODEL` (پیش‌فرض: `llama-3.3-70b-versatile`)
    - `CLAUDE_MODEL` (پیش‌فرض کد: `claude-sonnet-5-5`)
    - `GEMINI_MODEL` (پیش‌فرض: `gemini-2.5-flash`)
+   - `OPENAI_MODEL` (پیش‌فرض: `gpt-6-luna`)
+   - `OPENAI_REASONING_EFFORT` (پیش‌فرض: `low`)
 8. یک بار Deploy مجدد انجام دهید.
+
+برای استفاده از GPT، Secret با نام `OPENAI_API_KEY` را فقط در تنظیمات سمت سرور Cloudflare Pages ثبت کنید؛ کلید در مرورگر یا Git قرار نمی‌گیرد. رابط کاربری گزینه «OpenAI GPT-6 (API)» را فقط وقتی فعال نشان می‌دهد که Secret موجود باشد. این اتصال از Responses API استفاده می‌کند و ذخیره‌سازی پاسخ در API با `store: false` خاموش شده است. هزینه API جدا از اشتراک ChatGPT محاسبه می‌شود؛ پیش از فعال‌سازی، قیمت و محدودیت حساب را در صفحه رسمی قیمت‌گذاری OpenAI بررسی کنید. انتخاب خودکار به‌صورت پیش‌فرض GPT را انتخاب نمی‌کند تا مصرف پولی ناخواسته رخ ندهد.
 
 برای شروع، یک ارائه‌دهنده کافی است. انتخاب خودکار از تنظیمات موجود استفاده می‌کند؛ در حالت deep اگر کلید Claude موجود باشد، Claude انتخاب می‌شود. انتخاب دستی یک ارائه‌دهنده که Secret آن تنظیم نشده باشد، خطای پیکربندی می‌دهد.
 
