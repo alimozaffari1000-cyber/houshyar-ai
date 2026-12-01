@@ -300,6 +300,7 @@ async function submitMessage(event) {
     if(state.autoSpeak)speakReply(data.reply || 'پاسخ خالی از سرویس دریافت شد.');
   } catch(error) {
     if(error.name==='AbortError') state.messages.push({role:'assistant',text:'پاسخ متوقف شد.'});
+    else if(error instanceof TypeError) state.messages.push({role:'assistant',text:t('errorGeneric',getLocale())});
     else state.messages.push({role:'assistant',text:error.message || t('errorGeneric',getLocale())});
   } finally { state.busy=false; state.requestController=null; saveChatAfterResponse(); render(); scrollChat(); }
 }
