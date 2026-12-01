@@ -280,3 +280,45 @@ test('marks chat API health, error, and successful responses as non-cacheable', 
   }
 });
 
+
+
+test('opt-in collaboration returns a bounded specialist plan without extra model calls', async () => {
+  const originalFetch = globalThis.fetch;
+  let sent;
+  globalThis.fetch = async (_url, options) => {
+    sent = JSON.parse(options.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'پاسخ هماهنگ‌شده' } }] }), { status: 200 });
+  };
+  try {
+    const response = await onRequestPost({
+      request: request({ message: 'این کد JavaScript را بررسی و debug کن', collaborate: true }),
+      env: { GROQ_API_KEY: 'test-key' }
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.reply, 'پاسخ هماهنگ‌شده');
+    assert.equal(body.agentPlan.mode, 'planning_only');
+    assert.equal(body.agentPlan.independentAgentsLaunched, false);
+    assert.equal(body.agentPlan.additionalModelCalls, 0);
+    assert.deepEqual(body.agentPlan.steps.map(step => step.agentId), ['developer', 'analyst']);
+    assert.match(sent.messages[0].content, /COLLABORATION PLAN/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('collaboration planning remains disabled unless explicitly requested', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ choices: [{ message: { content: 'پاسخ' } }] }), { status: 200 });
+  try {
+    const response = await onRequestPost({
+      request: request({ message: 'سلام' }),
+      env: { GROQ_API_KEY: 'test-key' }
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.agentPlan, null);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
