@@ -44,7 +44,7 @@ const OBJECTIVES = Object.freeze({
 
 function reviewerFor(primaryId) {
   const id = SECONDARY_REVIEWER[primaryId] || "analyst";
-  return { id, label: AGENT_LABELS[id], objective: OBJECTIVES[id] };
+  return { agentId: id, label: AGENT_LABELS[id], objective: OBJECTIVES[id] };
 }
 
 export function buildAgentPlan(message) {
