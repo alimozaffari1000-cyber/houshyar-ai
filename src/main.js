@@ -159,6 +159,8 @@ function render() {
       if (!chat) return;
       state.activeChatId = chat.id; state.messages = Array.isArray(chat.messages) ? chat.messages : []; state.draft = '';
       render(); scrollChat(); app.querySelector('#history-sidebar')?.classList.remove('open');
+      app.querySelector('#sidebar-toggle')?.setAttribute('aria-expanded', 'false');
+      app.querySelector('#sidebar-toggle')?.setAttribute('aria-label', 'باز کردن منو');
     }));
   };
   const topbar = app.querySelector('.top');
@@ -182,19 +184,18 @@ function render() {
       });
       app.dataset.sidebarEscapeBound = 'true';
     }
-    app.querySelector('#sidebar-backdrop')?.addEventListener('click', () => setSidebarOpen(false));
   }
   if (!app.querySelector('#history-sidebar')) {
     topbar?.insertAdjacentHTML('afterend', '<aside id="history-sidebar" class="history-sidebar" aria-label="تاریخچه گفتگو"><div class="sidebar-actions"><button type="button" id="new-chat" class="new-chat-button"><span>＋</span> گفت‌وگوی جدید</button><button type="button" id="search-history-toggle" class="history-search-button"><span>⌕</span> جست‌وجو در گفتگوها</button></div><div class="history-section-label">امروز و گذشته</div><div id="conversation-history" class="conversation-history"></div><div class="sidebar-bottom"><span class="sidebar-avatar">ه</span><span><b>هوش‌یار</b><small>دستیار هوشمند</small></span></div></aside><div class="sidebar-backdrop" id="sidebar-backdrop"></div>');
     renderHistory();
-    app.querySelector('#new-chat')?.addEventListener('click', () => { saveCurrentChat(); state.messages=[]; state.draft=''; state.activeChatId=null; render(); app.querySelector('#prompt')?.focus(); app.querySelector('#history-sidebar')?.classList.remove('open'); });
+    app.querySelector('#new-chat')?.addEventListener('click', () => { saveCurrentChat(); state.messages=[]; state.draft=''; state.activeChatId=null; render(); app.querySelector('#prompt')?.focus(); app.querySelector('#history-sidebar')?.classList.remove('open'); app.querySelector('#sidebar-toggle')?.setAttribute('aria-expanded', 'false'); app.querySelector('#sidebar-toggle')?.setAttribute('aria-label', 'باز کردن منو'); });
     app.querySelector('#search-history-toggle')?.addEventListener('click', () => {
       const old=app.querySelector('#history-search-input');
       if (old) { old.remove(); renderHistory(); return; }
       const input=document.createElement('input'); input.id='history-search-input'; input.type='search'; input.placeholder='جست‌وجوی گفتگوها'; input.className='history-search-input';
       app.querySelector('.sidebar-actions')?.append(input); input.focus(); input.addEventListener('input',()=>renderHistory(input.value));
     });
-    app.querySelector('#sidebar-backdrop')?.addEventListener('click',()=>app.querySelector('#history-sidebar')?.classList.remove('open'));
+    app.querySelector('#sidebar-backdrop')?.addEventListener('click',()=>{app.querySelector('#history-sidebar')?.classList.remove('open');app.querySelector('#sidebar-toggle')?.setAttribute('aria-expanded','false');app.querySelector('#sidebar-toggle')?.setAttribute('aria-label','باز کردن منو');});
   }
   renderHistory();
   initTranslationUI(app);
