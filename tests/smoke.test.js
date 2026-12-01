@@ -135,3 +135,12 @@ test('mobile navigation initialization never binds events to a missing workspace
   assert.doesNotMatch(js, /app\.querySelector\(['"]#mobile-workspace['"]\)\.addEventListener/);
   assert.match(js, /id="mobile-account"/);
 });
+
+test('speech playback validates text and selects a voice by exact or base language', async () => {
+  const js = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(js, /const text=String\(value\?\?'\'\)\.trim\(\)/);
+  assert.match(js, /صدای اختصاصی این زبان پیدا نشد/);
+  assert.match(js, /split\('-'\)\[0\]/);
+  assert.match(js, /synth\.resume\(\)/);
+  assert.match(js, /event\.error==='not-allowed'/);
+});
