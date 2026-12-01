@@ -1560,7 +1560,7 @@ main[data-view="tools"] .welcome,main[data-view="translate"] .welcome{display:bl
   main[data-view="chat"] .chat-starters{gap:8px!important}
   main[data-view="chat"] .chat-starters button{min-height:62px!important;padding:10px!important;font-size:11px!important}
   main[data-view="chat"] #chat-form{bottom:calc(8px + env(safe-area-inset-bottom))!important;border-radius:18px!important;padding:7px!important;gap:5px!important}
-  main[data-view="chat"] #chat-form textarea{min-height:52px!important;font-size:13px!important}
+  main[data-view="chat"] #chat-form textarea{min-height:52px!important;font-size:16px!important}
   main[data-view="chat"] #chat-form .attach-file,main[data-view="chat"] #chat-form .voice-input{flex-basis:32px!important;width:32px!important;height:32px!important;min-width:32px!important}
   main[data-view="chat"] #send{min-width:38px!important;min-height:38px!important;padding:0 10px!important}
   main[data-view="chat"] .chat-settings>summary{min-height:34px!important;font-size:10px!important}
