@@ -280,3 +280,61 @@ test('marks chat API health, error, and successful responses as non-cacheable', 
   }
 });
 
+
+
+test('returns 504 and cancels comparison peers when a provider times out', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalSetTimeout = globalThis.setTimeout;
+  const originalClearTimeout = globalThis.clearTimeout;
+  globalThis.setTimeout = (callback) => {
+    callback();
+    return 1;
+  };
+  globalThis.clearTimeout = () => {};
+  globalThis.fetch = async (_url, options) => {
+    assert.equal(options.signal.aborted, true);
+    throw new Error('comparison deadline reached');
+  };
+  try {
+    const response = await onRequestPost({
+      request: request({ message: 'مقایسه کن', compare: true }),
+      env: { GROQ_API_KEY: 'test-groq', CLAUDE_API_KEY: 'test-claude' }
+    });
+    assert.equal(response.status, 504);
+    assert.equal((await response.json()).error, 'UPSTREAM_TIMEOUT');
+  } finally {
+    globalThis.fetch = originalFetch;
+    globalThis.setTimeout = originalSetTimeout;
+    globalThis.clearTimeout = originalClearTimeout;
+  }
+});
+
+test('aborts remaining comparison provider calls after one provider fails', async () => {
+  const originalFetch = globalThis.fetch;
+  let siblingAborted = false;
+  globalThis.fetch = async (url, options) => {
+    if (url.includes('api.groq.com')) return new Response('private provider error', { status: 401 });
+    return new Promise((resolve, reject) => {
+      if (options.signal.aborted) {
+        siblingAborted = true;
+        reject(new Error('aborted by comparison coordinator'));
+        return;
+      }
+      options.signal.addEventListener('abort', () => {
+        siblingAborted = true;
+        reject(new Error('aborted by comparison coordinator'));
+      }, { once: true });
+    });
+  };
+  try {
+    const response = await onRequestPost({
+      request: request({ message: 'مقایسه کن', compare: true }),
+      env: { GROQ_API_KEY: 'test-groq', CLAUDE_API_KEY: 'test-claude' }
+    });
+    assert.equal(response.status, 502);
+    assert.equal((await response.json()).error, 'COMPARISON_FAILED');
+    assert.equal(siblingAborted, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
