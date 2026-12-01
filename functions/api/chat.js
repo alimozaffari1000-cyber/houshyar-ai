@@ -197,12 +197,18 @@ export async function onRequestPost({ request, env }) {
       await releaseQuota();
       return json({ error: "COMPARE_NOT_CONFIGURED", message: "برای مقایسه، کلید Claude را همراه Groq یا دو مدل متفاوت Groq تنظیم کنید." }, 503);
     }
+    const comparisonAttempts = [];
     const runComparison = async target => {
       const compareController = new AbortController();
+      const attempt = { controller: compareController, timedOut: false };
+      comparisonAttempts.push(attempt);
       const abortFromClient = () => compareController.abort("client_disconnected");
       if (request.signal.aborted) abortFromClient();
       else request.signal.addEventListener("abort", abortFromClient, { once: true });
-      const compareTimeout = setTimeout(() => compareController.abort("upstream_timeout"), UPSTREAM_TIMEOUT_MS);
+      const compareTimeout = setTimeout(() => {
+        attempt.timedOut = true;
+        compareController.abort("upstream_timeout");
+      }, UPSTREAM_TIMEOUT_MS);
       try {
         const result = await requestModel({
           provider: target.provider, env, messages, model: target.model,
@@ -224,7 +230,14 @@ export async function onRequestPost({ request, env }) {
       const reply = comparison.map((item, index) => "مدل " + (index + 1) + " (" + item.provider + " / " + item.model + ")\\n" + item.reply).join("\\n\\n━━━━━━━━━━━━━━━━━━━━\\n\\n");
       return json({ reply, compare: true, comparison, usage, provider: "comparison", providers: comparison.map(item => item.provider), agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn }, core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language } });
     } catch {
+      // Stop sibling provider calls when any comparison leg fails.
+      for (const attempt of comparisonAttempts) {
+        if (!attempt.controller.signal.aborted) attempt.controller.abort("comparison_peer_failed");
+      }
       await releaseQuota();
+      if (comparisonAttempts.some(attempt => attempt.timedOut)) {
+        return json({ error: "UPSTREAM_TIMEOUT", message: "پاسخ یکی از مدل‌ها در زمان مجاز آماده نشد؛ مقایسه متوقف شد." }, 504);
+      }
       return json({ error: "COMPARISON_FAILED", message: "مقایسه مدل‌ها کامل نشد. کلیدها، اعتبار حساب و دسترسی مدل‌ها را بررسی کنید." }, 502);
     }
   }
