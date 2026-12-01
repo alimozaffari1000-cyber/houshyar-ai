@@ -84,7 +84,7 @@ function sumUsage(first, second) {
  */
 export async function runAgentCollaboration({
   plan, provider, env, messages, model, signal, maxTokens = 1200,
-  temperature = 0.5, thinking = false
+  temperature = 0.5, thinking = false, baseSystemInstruction = ""
 }) {
   if (!plan || !Array.isArray(plan.steps) || plan.steps.length !== 2) {
     throw new Error("invalid_collaboration_plan");
@@ -98,6 +98,7 @@ export async function runAgentCollaboration({
     {
       role: "system",
       content: [
+        baseSystemInstruction,
         "You are the primary Houshyar specialist.",
         "Specialist role: " + primary.label,
         "Objective: " + primary.objective,
@@ -115,6 +116,7 @@ export async function runAgentCollaboration({
     {
       role: "system",
       content: [
+        baseSystemInstruction,
         "You are the independent reviewing Houshyar specialist.",
         "Specialist role: " + reviewer.label,
         "Objective: " + reviewer.objective,
