@@ -135,3 +135,15 @@ test('mobile navigation initialization never binds events to a missing workspace
   assert.doesNotMatch(js, /app\.querySelector\(['"]#mobile-workspace['"]\)\.addEventListener/);
   assert.match(js, /id="mobile-account"/);
 });
+
+
+test('comparison timeout and provider failures have localized chat feedback', async () => {
+ const main = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+ const i18n = await import('../src/i18n.js');
+ assert.match(main, /UPSTREAM_TIMEOUT:'errorUpstreamTimeout'/);
+ assert.match(main, /COMPARISON_FAILED:'errorUpstreamUnavailable'/);
+ for (const locale of ['fa','en','de','ar','tr','es','fr','ru','zh','hi','ur','pt']) {
+  assert.notEqual(i18n.translate('errorUpstreamTimeout', locale), 'errorUpstreamTimeout', locale);
+  assert.notEqual(i18n.translate('errorUpstreamUnavailable', locale), 'errorUpstreamUnavailable', locale);
+ }
+});
