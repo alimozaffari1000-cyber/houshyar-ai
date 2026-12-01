@@ -135,3 +135,13 @@ test('mobile navigation initialization never binds events to a missing workspace
   assert.doesNotMatch(js, /app\.querySelector\(['"]#mobile-workspace['"]\)\.addEventListener/);
   assert.match(js, /id="mobile-account"/);
 });
+
+test('voice input reports microphone and recognition failures and resets its control', async () => {
+  const js = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(js, /r\.onnomatch=/);
+  assert.match(js, /'not-allowed':'اجازه میکروفون داده نشد/);
+  assert.match(js, /'audio-capture':'میکروفون پیدا نشد/);
+  assert.match(js, /recognitionError=e\.error/);
+  assert.match(js, /control\.disabled=false/);
+  assert.match(js, /state\.listening=false/);
+});

@@ -72,10 +72,20 @@ function speakReply(value) {
  const v=window.speechSynthesis.getVoices().find(x=>x.lang.toLowerCase()===u.lang.toLowerCase()); if(v)u.voice=v; u.onstart=()=>setVoiceStatus('هوش‌یار در حال صحبت است…'); u.onend=()=>setVoiceStatus('پخش پاسخ تمام شد.'); u.onerror=()=>setVoiceStatus('پخش صدا ناموفق بود.'); window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
 }
 function startVoiceInput() {
- const R=window.SpeechRecognition||window.webkitSpeechRecognition; if(!R){setVoiceStatus('تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود؛ از Chrome به‌روز استفاده کنید.');return;} if(state.listening)return;
- const r=new R(), map={fa:'fa-IR',en:'en-US',de:'de-DE',ar:'ar-SA',tr:'tr-TR',es:'es-ES',fr:'fr-FR',ru:'ru-RU',zh:'zh-CN',hi:'hi-IN',ur:'ur-PK',pt:'pt-PT'}; r.lang=map[getLocale()]||'fa-IR';r.continuous=false;r.interimResults=false;state.listening=true;const btn=app.querySelector('#voice-input');btn.disabled=true;btn.textContent='…';setVoiceStatus('در حال شنیدن؛ صحبت کنید…');
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){setVoiceStatus('تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود؛ از Chrome به‌روز استفاده کنید.');return;}
+ if(state.listening)return;
+ const r=new R(), map={fa:'fa-IR',en:'en-US',de:'de-DE',ar:'ar-SA',tr:'tr-TR',es:'es-ES',fr:'fr-FR',ru:'ru-RU',zh:'zh-CN',hi:'hi-IN',ur:'ur-PK',pt:'pt-PT'};
+ const locale=String(getLocale()||'fa');r.lang=map[locale]||(/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(locale)?locale:'fa-IR');
+ r.continuous=false;r.interimResults=false;state.listening=true;let recognitionError='';
+ const btn=app.querySelector('#voice-input');if(btn){btn.disabled=true;btn.textContent='…';}
+ setVoiceStatus('در حال شنیدن؛ صحبت کنید…');
+ r.onstart=()=>setVoiceStatus('میکروفون فعال است؛ صحبت کنید…');
  r.onresult=e=>{const value=e.results?.[0]?.[0]?.transcript?.trim(),input=app.querySelector('#prompt');if(value&&input){input.value=[input.value.trim(),value].filter(Boolean).join(' ');state.draft=input.value;input.dispatchEvent(new Event('input',{bubbles:true}));setVoiceStatus('گفتار به متن تبدیل شد؛ برای ارسال دکمه ارسال را بزنید.');}};
- r.onerror=e=>setVoiceStatus(e.error==='not-allowed'?'اجازه میکروفون داده نشد؛ مجوز میکروفون را فعال کنید.':'خطای تشخیص گفتار: '+e.error);r.onend=()=>{state.listening=false;const x=app.querySelector('#voice-input');if(x){x.disabled=false;x.textContent='🎙️';}};try{r.start();}catch{state.listening=false;btn.disabled=false;btn.textContent='🎙️';setVoiceStatus('شروع میکروفون ناموفق بود.');}
+ r.onnomatch=()=>setVoiceStatus('گفتاری تشخیص داده نشد؛ دوباره تلاش کنید.');
+ r.onerror=e=>{recognitionError=e.error||'unknown';const messages={'not-allowed':'اجازه میکروفون داده نشد؛ مجوز میکروفون را فعال کنید.','service-not-allowed':'سرویس تشخیص گفتار در دسترس نیست.','audio-capture':'میکروفون پیدا نشد؛ اتصال آن را بررسی کنید.','no-speech':'صدایی دریافت نشد؛ نزدیک‌تر صحبت کنید.','network':'خطای شبکه در تشخیص گفتار.'};setVoiceStatus(messages[recognitionError]||('خطای تشخیص گفتار: '+recognitionError));};
+ r.onend=()=>{state.listening=false;const control=app.querySelector('#voice-input');if(control){control.disabled=false;control.textContent='🎙️';}if(!recognitionError&&!app.querySelector('#voice-status')?.textContent?.includes('تبدیل شد'))setVoiceStatus('شنود پایان یافت. برای تلاش دوباره، میکروفون را بزنید.');};
+ try{r.start();}catch{state.listening=false;if(btn){btn.disabled=false;btn.textContent='🎙️';}setVoiceStatus('شروع میکروفون ناموفق بود؛ مجوز و اتصال میکروفون را بررسی کنید.');}
 }
 function render() {
   const locale = getLocale();
