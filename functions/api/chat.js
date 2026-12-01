@@ -2,6 +2,7 @@ import { checkChatRateLimit } from "./_lib/chat-rate-limit.js";
 import { getSessionUser } from "./_lib/auth.js";
 import { reserveDailyChat, releaseDailyChat } from "./_lib/daily-quota.js";
 import { buildCoreContext, getCoreCapabilities } from "./_lib/houshyar-core.js";
+import { buildAgentPlan, runAgentCollaboration } from "./_lib/agent-orchestrator.js";
 import { resolveProvider, requestModel, listAvailableProviders } from "./_lib/model-providers.js";
 
 const MAX_BODY_BYTES = 32 * 1024;
@@ -77,6 +78,9 @@ export async function onRequestPost({ request, env }) {
   const incoming = Array.isArray(body.history) ? body.history : [];
   const latest = typeof body.message === "string" ? body.message.trim() : "";
   if (!latest) return json({ error: "MESSAGE_REQUIRED", message: "متن پیام خالی است." }, 400);
+  if (body.collaborate === true && (body.compare === true || body.webSearch === true)) {
+    return json({ error: "COLLABORATION_MODE_CONFLICT", message: "همکاری متخصصان را جدا از مقایسه مدل‌ها و جست‌وجوی وب اجرا کنید." }, 400);
+  }
   if (latest.length > 6000) return json({ error: "MESSAGE_TOO_LONG", message: "پیام بیش از حد طولانی است." }, 413);
 
   // Enable only after the D1 migration and DB binding have been configured.
@@ -168,8 +172,10 @@ export async function onRequestPost({ request, env }) {
           : (groqModelByMode[requestedMode] || providerChoice.model);
   const coreContext = buildCoreContext({ message: latest, mode: requestedMode });
   const selectedAgent = coreContext.agent;
+  const collaborationPlan = body.collaborate === true ? buildAgentPlan(latest) : null;
+  const systemInstruction = coreContext.systemInstruction;
   const messages = [
-    { role: "system", content: coreContext.systemInstruction },
+    { role: "system", content: systemInstruction },
     ...safeHistory,
   ];
   if (messages[messages.length - 1]?.role !== "user" || messages[messages.length - 1]?.content !== latest) {
@@ -221,8 +227,8 @@ export async function onRequestPost({ request, env }) {
         completionTokens: sum.completionTokens + item.usage.completionTokens,
         totalTokens: sum.totalTokens + item.usage.totalTokens
       }), { promptTokens: 0, completionTokens: 0, totalTokens: 0 }) : null;
-      const reply = comparison.map((item, index) => "مدل " + (index + 1) + " (" + item.provider + " / " + item.model + ")\\n" + item.reply).join("\\n\\n━━━━━━━━━━━━━━━━━━━━\\n\\n");
-      return json({ reply, compare: true, comparison, usage, provider: "comparison", providers: comparison.map(item => item.provider), agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn }, core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language } });
+      const reply = comparison.map((item, index) => "مدل " + (index + 1) + " (" + item.provider + " / " + item.model + ")\n" + item.reply).join("\n\n━━━━━━━━━━━━━━━━━━━━\n\n");
+      return json({ reply, compare: true, comparison, usage, provider: "comparison", providers: comparison.map(item => item.provider), agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn }, agentPlan: collaborationPlan, core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language } });
     } catch {
       await releaseQuota();
       return json({ error: "COMPARISON_FAILED", message: "مقایسه مدل‌ها کامل نشد. کلیدها، اعتبار حساب و دسترسی مدل‌ها را بررسی کنید." }, 502);
@@ -236,12 +242,18 @@ export async function onRequestPost({ request, env }) {
   const timeout = setTimeout(() => controller.abort("upstream_timeout"), UPSTREAM_TIMEOUT_MS);
   let result;
   try {
-    result = await requestModel({
-      provider: providerChoice.provider, env, messages, model,
-      signal: controller.signal, maxTokens: 1200, temperature: 0.5,
-      webSearch: body.webSearch === true && providerChoice.provider === "google",
-      thinking: requestedMode === "deep"
-    });
+    result = collaborationPlan
+      ? await runAgentCollaboration({
+          plan: collaborationPlan, provider: providerChoice.provider, env, messages, model,
+          signal: controller.signal, maxTokens: 1200, temperature: 0.5,
+          thinking: requestedMode === "deep", baseSystemInstruction: coreContext.systemInstruction
+        })
+      : await requestModel({
+          provider: providerChoice.provider, env, messages, model,
+          signal: controller.signal, maxTokens: 1200, temperature: 0.5,
+          webSearch: body.webSearch === true && providerChoice.provider === "google",
+          thinking: requestedMode === "deep"
+        });
   } catch {
     await releaseQuota();
     if (controller.signal.aborted) {
@@ -260,6 +272,8 @@ export async function onRequestPost({ request, env }) {
     usage: result.usage,
     sources: Array.isArray(result.sources) ? result.sources : [],
     agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn },
+    agentPlan: collaborationPlan,
+    collaboration: result.execution || null,
     core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language }
   });
 }

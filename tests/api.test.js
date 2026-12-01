@@ -280,3 +280,62 @@ test('marks chat API health, error, and successful responses as non-cacheable', 
   }
 });
 
+
+
+test('opt-in collaboration executes two specialist passes and returns execution metadata', async () => {
+  const originalFetch = globalThis.fetch;
+  const sent = [];
+  globalThis.fetch = async (_url, options) => {
+    sent.push(JSON.parse(options.body));
+    const content = sent.length === 1 ? 'پیش‌نویس متخصص اول' : 'پاسخ نهایی بازبینی‌شده';
+    return new Response(JSON.stringify({
+      choices: [{ message: { content } }],
+      usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 }
+    }), { status: 200 });
+  };
+  try {
+    const response = await onRequestPost({
+      request: request({ message: 'این کد JavaScript را بررسی و debug کن', collaborate: true }),
+      env: { GROQ_API_KEY: 'test-key' }
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.reply, 'پاسخ نهایی بازبینی‌شده');
+    assert.equal(body.agentPlan.mode, 'sequential_specialist_review');
+    assert.deepEqual(body.agentPlan.steps.map(step => step.agentId), ['developer', 'analyst']);
+    assert.equal(body.collaboration.modelCalls, 2);
+    assert.equal(body.collaboration.distinctProviders, false);
+    assert.equal(sent.length, 2);
+    assert.match(sent[0].messages[0].content, /برنامه‌نویس/);
+    assert.match(sent[1].messages[0].content, /تحلیلگر/);
+    assert.match(sent[1].messages[1].content, /پیش‌نویس متخصص اول/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('collaboration planning remains disabled unless explicitly requested', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ choices: [{ message: { content: 'پاسخ' } }] }), { status: 200 });
+  try {
+    const response = await onRequestPost({
+      request: request({ message: 'سلام' }),
+      env: { GROQ_API_KEY: 'test-key' }
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.agentPlan, null);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test('rejects collaboration combined with comparison or web search', async () => {
+  const response = await onRequestPost({
+    request: request({ message: 'تحقیق کن', collaborate: true, compare: true }),
+    env: { GROQ_API_KEY: 'test-key' }
+  });
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, 'COLLABORATION_MODE_CONFLICT');
+});
