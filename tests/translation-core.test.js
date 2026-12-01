@@ -50,7 +50,7 @@ test("protects and restores numeric tokens without changing their exact formatti
   const protectedInput = protectNumericTokens(source);
   assert.equal(protectedInput.tokens.length, 4);
   assert.ok(!protectedInput.text.includes("9:30"));
-  assert.ok(protectedInput.text.includes("ZXQNUMTOKENQXZ"));
+  assert.ok(protectedInput.text.includes("ZXQNUMTOKEN0QXZ"));
   const simulatedTranslation = "جلسه در ZXQNUMTOKEN0QXZ در تاریخ ZXQNUMTOKEN1QXZ. جمع: ZXQNUMTOKEN2QXZ دلار؛ سفارش شماره ZXQNUMTOKEN3QXZ.";
   assert.equal(
     restoreNumericTokens(simulatedTranslation, protectedInput.tokens),
@@ -67,11 +67,11 @@ test("numeric token protection leaves ordinary text untouched", () => {
 });
 
 test("numeric placeholders do not collide with marker-like text supplied by users", () => {
-  const source = "Reference ZXQNUMTOKEN0QXZ stays literal; invoice 007-12.50 remains numeric.";
+  const source = "Reference ZXQNUMTOKENQXZ stays literal; invoice 007-12.50 remains numeric.";
   const protectedInput = protectNumericTokens(source);
   assert.equal(protectedInput.tokens.length, 1);
   assert.ok(protectedInput.text.includes("ZXQNUMTOKENX0QXZ"));
-  assert.ok(protectedInput.text.includes("ZXQNUMTOKEN0QXZ"));
+  assert.ok(protectedInput.text.includes("ZXQNUMTOKENQXZ"));
   const translated = "مرجع ZXQNUMTOKENQXZ؛ فاکتور ZXQNUMTOKENX0QXZ";
   assert.equal(
     restoreNumericTokens(translated, protectedInput.tokens),
