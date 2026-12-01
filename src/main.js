@@ -163,8 +163,26 @@ function render() {
   };
   const topbar = app.querySelector('.top');
   if (topbar && !topbar.querySelector('#sidebar-toggle')) {
-    const toggle = document.createElement('button'); toggle.id='sidebar-toggle'; toggle.type='button'; toggle.className='sidebar-toggle'; toggle.setAttribute('aria-label','باز کردن منو'); toggle.textContent='☰'; topbar.prepend(toggle);
-    toggle.addEventListener('click', () => app.querySelector('#history-sidebar')?.classList.toggle('open'));
+    const toggle = document.createElement('button'); toggle.id='sidebar-toggle'; toggle.type='button'; toggle.className='sidebar-toggle'; toggle.setAttribute('aria-label','باز کردن منو'); toggle.setAttribute('aria-controls','history-sidebar'); toggle.setAttribute('aria-expanded','false'); toggle.textContent='☰'; topbar.prepend(toggle);
+    const setSidebarOpen = open => {
+      app.querySelector('#history-sidebar')?.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'بستن منو' : 'باز کردن منو');
+    };
+    toggle.addEventListener('click', () => setSidebarOpen(!app.querySelector('#history-sidebar')?.classList.contains('open')));
+    if (!app.dataset.sidebarEscapeBound) {
+      app.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && app.querySelector('#history-sidebar')?.classList.contains('open')) {
+          app.querySelector('#history-sidebar')?.classList.remove('open');
+          const currentToggle = app.querySelector('#sidebar-toggle');
+          currentToggle?.setAttribute('aria-expanded', 'false');
+          currentToggle?.setAttribute('aria-label', 'باز کردن منو');
+          currentToggle?.focus();
+        }
+      });
+      app.dataset.sidebarEscapeBound = 'true';
+    }
+    app.querySelector('#sidebar-backdrop')?.addEventListener('click', () => setSidebarOpen(false));
   }
   if (!app.querySelector('#history-sidebar')) {
     topbar?.insertAdjacentHTML('afterend', '<aside id="history-sidebar" class="history-sidebar" aria-label="تاریخچه گفتگو"><div class="sidebar-actions"><button type="button" id="new-chat" class="new-chat-button"><span>＋</span> گفت‌وگوی جدید</button><button type="button" id="search-history-toggle" class="history-search-button"><span>⌕</span> جست‌وجو در گفتگوها</button></div><div class="history-section-label">امروز و گذشته</div><div id="conversation-history" class="conversation-history"></div><div class="sidebar-bottom"><span class="sidebar-avatar">ه</span><span><b>هوش‌یار</b><small>دستیار هوشمند</small></span></div></aside><div class="sidebar-backdrop" id="sidebar-backdrop"></div>');
