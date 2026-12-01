@@ -49,7 +49,8 @@ test("runs two sequential specialist passes and uses a second configured provide
         { role: "user", content: "این کد را بررسی کن" }
       ],
       model: "llama-test",
-      signal: new AbortController().signal
+      signal: new AbortController().signal,
+      baseSystemInstruction: "قواعد هسته هوش‌یار"
     });
     assert.equal(calls.length, 2);
     assert.match(calls[0].url, /api.groq.com/);
