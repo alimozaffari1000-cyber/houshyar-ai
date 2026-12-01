@@ -61,7 +61,7 @@ test("runs two sequential specialist passes and uses a second configured provide
     assert.equal(result.reply, "پاسخ نهایی بازبینی‌شده");
     assert.equal(result.execution.modelCalls, 2);
     assert.equal(result.execution.distinctProviders, true);
-    assert.deepEqual(result.usage, { promptTokens: 21, completionTokens: 12, totalTokens: 27 });
+    assert.deepEqual(result.usage, { promptTokens: 21, completionTokens: 12, totalTokens: 33 });
   } finally {
     globalThis.fetch = originalFetch;
   }
