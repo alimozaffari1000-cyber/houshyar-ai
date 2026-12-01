@@ -78,6 +78,9 @@ export async function onRequestPost({ request, env }) {
   const incoming = Array.isArray(body.history) ? body.history : [];
   const latest = typeof body.message === "string" ? body.message.trim() : "";
   if (!latest) return json({ error: "MESSAGE_REQUIRED", message: "متن پیام خالی است." }, 400);
+  if (body.collaborate === true && (body.compare === true || body.webSearch === true)) {
+    return json({ error: "COLLABORATION_MODE_CONFLICT", message: "همکاری متخصصان را جدا از مقایسه مدل‌ها و جست‌وجوی وب اجرا کنید." }, 400);
+  }
   if (latest.length > 6000) return json({ error: "MESSAGE_TOO_LONG", message: "پیام بیش از حد طولانی است." }, 413);
 
   // Enable only after the D1 migration and DB binding have been configured.
