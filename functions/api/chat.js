@@ -173,9 +173,7 @@ export async function onRequestPost({ request, env }) {
   const coreContext = buildCoreContext({ message: latest, mode: requestedMode });
   const selectedAgent = coreContext.agent;
   const collaborationPlan = body.collaborate === true ? buildAgentPlan(latest) : null;
-  const systemInstruction = collaborationPlan
-    ? coreContext.systemInstruction + "\n\nCOLLABORATION PLAN (planning only; one model call):\n" + collaborationPlan.steps.map((step, index) => `${index + 1}. ${step.label}: ${step.objective}`).join("\n") + "\nDo not claim independent agents were launched or that external tools were executed."
-    : coreContext.systemInstruction;
+  const systemInstruction = coreContext.systemInstruction;
   const messages = [
     { role: "system", content: systemInstruction },
     ...safeHistory,
