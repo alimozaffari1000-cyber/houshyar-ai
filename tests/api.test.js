@@ -338,3 +338,40 @@ test('aborts remaining comparison provider calls after one provider fails', asyn
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test('normalizes upstream network failures without exposing internal error details', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error('private-network-diagnostic'); };
+  try {
+    const response = await onRequestPost({ request: request({ message: 'سلام' }), env: { GROQ_API_KEY: 'test-key' } });
+    assert.equal(response.status, 502);
+    const body = await response.json();
+    assert.equal(body.error, 'UPSTREAM_ERROR');
+    assert.equal(JSON.stringify(body).includes('private-network-diagnostic'), false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('normalizes malformed upstream JSON without exposing parser details', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('private-malformed-provider-payload', { status: 200 });
+  try {
+    const response = await onRequestPost({ request: request({ message: 'سلام' }), env: { GROQ_API_KEY: 'test-key' } });
+    assert.equal(response.status, 502);
+    const body = await response.json();
+    assert.equal(body.error, 'UPSTREAM_ERROR');
+    assert.equal(JSON.stringify(body).includes('private-malformed-provider-payload'), false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('normalizes empty upstream replies without returning provider payloads', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ choices: [{ message: { content: '   ' } }], internal_debug: 'private-provider-detail' }), { status: 200 });
+  try {
+    const response = await onRequestPost({ request: request({ message: 'سلام' }), env: { GROQ_API_KEY: 'test-key' } });
+    assert.equal(response.status, 502);
+    const body = await response.json();
+    assert.equal(body.error, 'UPSTREAM_ERROR');
+    assert.equal(JSON.stringify(body).includes('private-provider-detail'), false);
+  } finally { globalThis.fetch = originalFetch; }
+});
