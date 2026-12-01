@@ -329,3 +329,13 @@ test('collaboration planning remains disabled unless explicitly requested', asyn
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test('rejects collaboration combined with comparison or web search', async () => {
+  const response = await onRequestPost({
+    request: request({ message: 'تحقیق کن', collaborate: true, compare: true }),
+    env: { GROQ_API_KEY: 'test-key' }
+  });
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, 'COLLABORATION_MODE_CONFLICT');
+});
