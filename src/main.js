@@ -67,9 +67,23 @@ function renderSources(sources, locale) {
 
 function setVoiceStatus(message) { const el = app.querySelector('#voice-status'); if (el) el.textContent = message; }
 function speakReply(value) {
- if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') { setVoiceStatus('پخش گفتار در این مرورگر پشتیبانی نمی‌شود.'); return; }
- const map={fa:'fa-IR',en:'en-US',de:'de-DE',ar:'ar-SA',tr:'tr-TR',es:'es-ES',fr:'fr-FR',ru:'ru-RU',zh:'zh-CN',hi:'hi-IN',ur:'ur-PK',pt:'pt-PT'}; const locale=getLocale(), u=new SpeechSynthesisUtterance(String(value).slice(0,12000)); u.lang=map[locale]||'fa-IR';
- const v=window.speechSynthesis.getVoices().find(x=>x.lang.toLowerCase()===u.lang.toLowerCase()); if(v)u.voice=v; u.onstart=()=>setVoiceStatus('هوش‌یار در حال صحبت است…'); u.onend=()=>setVoiceStatus('پخش پاسخ تمام شد.'); u.onerror=()=>setVoiceStatus('پخش صدا ناموفق بود.'); window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
+ const synth=window.speechSynthesis, Utterance=window.SpeechSynthesisUtterance||globalThis.SpeechSynthesisUtterance;
+ if (!synth || typeof Utterance !== 'function') { setVoiceStatus('پخش گفتار در این مرورگر پشتیبانی نمی‌شود.'); return; }
+ const text=String(value??'').trim();
+ if (!text) { setVoiceStatus('متنی برای پخش وجود ندارد.'); return; }
+ const map={fa:'fa-IR',en:'en-US',de:'de-DE',ar:'ar-SA',tr:'tr-TR',es:'es-ES',fr:'fr-FR',ru:'ru-RU',zh:'zh-CN',hi:'hi-IN',ur:'ur-PK',pt:'pt-PT'};
+ const locale=String(getLocale()||'fa'), language=map[locale]||(/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(locale)?locale:'fa-IR');
+ const u=new Utterance(text.slice(0,12000)); u.lang=language;
+ const voices=synth.getVoices();
+ const voice=voices.find(item=>item.lang?.toLowerCase()===language.toLowerCase())||voices.find(item=>item.lang?.toLowerCase().split('-')[0]===language.toLowerCase().split('-')[0]);
+ if(voice)u.voice=voice;
+ u.onstart=()=>setVoiceStatus('هوش‌یار در حال صحبت است…');
+ u.onend=()=>setVoiceStatus('پخش پاسخ تمام شد.');
+ u.onerror=event=>setVoiceStatus(event.error==='not-allowed'?'مرورگر اجازه پخش صدا را نداد.':'پخش صدا ناموفق بود؛ صدای دستگاه و پشتیبانی زبان را بررسی کنید.');
+ setVoiceStatus(voice?'در حال آماده‌سازی پخش صدا…':'صدای اختصاصی این زبان پیدا نشد؛ تلاش با صدای پیش‌فرض دستگاه…');
+ synth.cancel();
+ synth.speak(u);
+ if(synth.paused)synth.resume();
 }
 function startVoiceInput() {
  const R=window.SpeechRecognition||window.webkitSpeechRecognition; if(!R){setVoiceStatus('تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود؛ از Chrome به‌روز استفاده کنید.');return;} if(state.listening)return;
