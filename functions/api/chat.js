@@ -2,6 +2,8 @@ import { checkChatRateLimit } from "./_lib/chat-rate-limit.js";
 import { getSessionUser } from "./_lib/auth.js";
 import { reserveDailyChat, releaseDailyChat } from "./_lib/daily-quota.js";
 import { buildCoreContext, getCoreCapabilities } from "./_lib/houshyar-core.js";
+import { buildAgentPlan } from "./_lib/agent-plan.js";
+import { buildReviewMessages } from "./_lib/agent-review.js";
 import { resolveProvider, requestModel, listAvailableProviders } from "./_lib/model-providers.js";
 
 const MAX_BODY_BYTES = 32 * 1024;
@@ -168,6 +170,8 @@ export async function onRequestPost({ request, env }) {
           : (groqModelByMode[requestedMode] || providerChoice.model);
   const coreContext = buildCoreContext({ message: latest, mode: requestedMode });
   const selectedAgent = coreContext.agent;
+  // Planning is deterministic and local: it adds no model call or provider cost.
+  const agentPlan = buildAgentPlan(latest);
   const messages = [
     { role: "system", content: coreContext.systemInstruction },
     ...safeHistory,
@@ -228,7 +232,7 @@ export async function onRequestPost({ request, env }) {
         totalTokens: sum.totalTokens + item.usage.totalTokens
       }), { promptTokens: 0, completionTokens: 0, totalTokens: 0 }) : null;
       const reply = comparison.map((item, index) => "مدل " + (index + 1) + " (" + item.provider + " / " + item.model + ")\\n" + item.reply).join("\\n\\n━━━━━━━━━━━━━━━━━━━━\\n\\n");
-      return json({ reply, compare: true, comparison, usage, provider: "comparison", providers: comparison.map(item => item.provider), agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn }, core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language } });
+      return json({ reply, compare: true, comparison, usage, provider: "comparison", providers: comparison.map(item => item.provider), agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn }, agentPlan, core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language } });
     } catch {
       // Stop sibling provider calls when any comparison leg fails.
       for (const attempt of comparisonAttempts) {
@@ -265,14 +269,53 @@ export async function onRequestPost({ request, env }) {
     clearTimeout(timeout);
     request.signal.removeEventListener("abort", abortFromClient);
   }
+  let finalReply = result.reply;
+  let agentReview = { status: "not_required", reviewer: null, modelCalls: 1, usage: null };
+
+  if (agentPlan.reviewers.length > 0 && !controller.signal.aborted) {
+    const reviewerId = agentPlan.reviewers[0];
+    const reviewController = new AbortController();
+    const abortReviewFromClient = () => reviewController.abort("client_disconnected");
+    if (request.signal.aborted) abortReviewFromClient();
+    else request.signal.addEventListener("abort", abortReviewFromClient, { once: true });
+    const reviewTimeout = setTimeout(() => reviewController.abort("review_timeout"), 20_000);
+
+    try {
+      const reviewed = await requestModel({
+        provider: providerChoice.provider,
+        env,
+        messages: buildReviewMessages({ reviewerId, request: latest, draft: result.reply }),
+        model,
+        signal: reviewController.signal,
+        maxTokens: 1200,
+        temperature: 0.2,
+        thinking: false
+      });
+      if (typeof reviewed.reply === "string" && reviewed.reply.trim()) {
+        finalReply = reviewed.reply.trim();
+        agentReview = { status: "completed", reviewer: reviewerId, modelCalls: 2, usage: reviewed.usage || null };
+      } else {
+        agentReview = { status: "unavailable", reviewer: reviewerId, modelCalls: 2, usage: null };
+      }
+    } catch {
+      // Preserve the primary answer if the optional review fails.
+      agentReview = { status: "unavailable", reviewer: reviewerId, modelCalls: 2, usage: null };
+    } finally {
+      clearTimeout(reviewTimeout);
+      request.signal.removeEventListener("abort", abortReviewFromClient);
+    }
+  }
+
   return json({
-    reply: result.reply,
+    reply: finalReply,
     mode: requestedMode,
     provider: providerChoice.provider,
     model: result.model,
     usage: result.usage,
     sources: Array.isArray(result.sources) ? result.sources : [],
     agent: { id: selectedAgent.id, label: selectedAgent.label, labelEn: selectedAgent.labelEn },
+    agentPlan,
+    agentReview,
     core: { name: "Houshyar Core", version: coreContext.version, language: coreContext.language }
   });
 }

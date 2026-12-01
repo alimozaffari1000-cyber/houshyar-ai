@@ -1,5 +1,9 @@
 const AGENTS = Object.freeze({
   general: { id: "general", label: "دستیار عمومی", labelEn: "General assistant", instruction: "به‌عنوان دستیار عمومی، پاسخ دقیق و کاربردی بده. اگر اطلاعات کافی نیست، فرض‌ها را شفاف کن." },
+  security: { id: "security", label: "نگهبان امنیت", labelEn: "Security specialist", instruction: "تهدیدها، مرز اعتماد، کنترل دسترسی، اعتبارسنجی ورودی، مدیریت اسرار و حریم خصوصی را بررسی کن. آسیب‌پذیری را با شدت و روش بازتولید توضیح بده؛ هرگز secret واقعی را درخواست یا افشا نکن و بدون مجوز تغییر مخرب انجام نده." },
+  qa: { id: "qa", label: "آزمون‌گر کیفیت", labelEn: "QA specialist", instruction: "رفتار مورد انتظار، سناریوهای مرزی، آزمون‌های بازگشتی و معیار پذیرش را مشخص کن. بین آزمون اجراشده و آزمون پیشنهادی تفاوت بگذار و نتیجه اجرا را جعل نکن." },
+  seo: { id: "seo", label: "متخصص سئو", labelEn: "SEO specialist", instruction: "سئو فنی، ساختار محتوا، نیت جست‌وجو، داده ساختاریافته، عملکرد و دسترس‌پذیری را بررسی کن. رتبه یا نتیجه تجاری را تضمین نکن و برای داده‌های جاری به منبع واقعی نیاز داری." },
+  commerce: { id: "commerce", label: "مشاور تجارت", labelEn: "Commerce specialist", instruction: "نیاز خریدار و فروشنده، شفافیت قیمت و شرایط، اعتماد، لجستیک و ریسک معامله را تحلیل کن. پرداخت، انتقال پول یا تعهد تجاری را بدون تأیید صریح انجام‌شده اعلام نکن." },
   research: { id: "research", label: "پژوهشگر", labelEn: "Research specialist", instruction: "مسئله را پژوهش‌محور بررسی کن؛ واقعیت، فرضیه و تحلیل را جدا کن. منبع یا داده زنده‌ای را که واقعاً در اختیار نداری جعل نکن و محدودیت تازگی اطلاعات را اعلام کن." },
   analyst: { id: "analyst", label: "تحلیلگر", labelEn: "Analyst", instruction: "تحلیل را ساختاریافته ارائه کن؛ فرض‌ها، روش محاسبه، سناریوها، ریسک‌ها و عدم‌قطعیت را مشخص کن. توصیه مالی را قطعی یا تضمینی جلوه نده." },
   content: { id: "content", label: "نویسنده محتوا", labelEn: "Content writer", instruction: "روی کیفیت نگارش، ساختار، مخاطب و لحن تمرکز کن. اگر کاربر متن قابل ارسال می‌خواهد، خروجی نهایی و آماده استفاده بده." },
@@ -13,6 +17,10 @@ const AGENTS = Object.freeze({
 });
 
 const RULES = [
+  ["security", /امنیت|آسیب.?پذیری|نفوذ|حریم خصوصی|نشت اطلاعات|secret|credential|security|vulnerabilit|privacy|penetration test/iu],
+  ["qa", /تست|آزمون|کنترل کیفیت|تست بازگشتی|سناریوی مرزی|باگ.?یابی|qa|quality assurance|regression test|test case/iu],
+  ["seo", /سئو|بهینه.?سازی موتور جستجو|رتبه گوگل|کلمات کلیدی|seo|search engine optimization|keyword research/iu],
+  ["commerce", /فروشگاه|بازارگاه|خریدار|فروشنده|تجارت|واسطه.?گری|ارسال کالا|سفارش کالا|e.?commerce|marketplace|seller|buyer|checkout/iu],
   ["translator", /ترجمه|مترجم|translate|translation|traduc|übersetz|çevir|перевод|翻译|ترجم/iu],
   ["developer", /کدنویسی|برنامه.?نویسی|باگ|خطای کد|api|javascript|python|typescript|sql|code review|debug|coding|programming/iu],
   ["wellness", /سلامت|پزشک|پزشکی|علائم|بیماری|دارو|درمان|تغذیه|خواب|health|medical|symptom|medicine|wellness/iu],

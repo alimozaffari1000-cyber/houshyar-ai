@@ -32,6 +32,7 @@ button:focus-visible,textarea:focus-visible{outline:2px solid #58d9bd;outline-of
 
 .locale-select{max-width:112px;background:#13243a;border:1px solid #3c526d;border-radius:9px;color:#dce8f7;padding:7px 8px;font:11px Vazirmatn;cursor:pointer}
 .agent-label{font-size:10px;color:#91a9c4;font-weight:400}
+.agent-review-label{font-size:10px;color:#8fd7b4;font-weight:500;margin-inline-start:6px}
 [dir="ltr"] .suggestions button{text-align:left}
 [dir="ltr"] .input-hint{text-align:left}
 [dir="ltr"] .msg p{text-align:left}
