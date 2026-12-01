@@ -54,3 +54,46 @@ test("self-hosted adapter rejects non-HTTPS endpoints", async () => {
     /invalid_local_model_url/
   );
 });
+
+test("automatic routing selects the configured default only when it is available", () => {
+  const env = {
+    AI_DEFAULT_PROVIDER: "google",
+    GEMINI_API_KEY: "configured-google",
+    GROQ_API_KEY: "configured-groq"
+  };
+  assert.equal(resolveProvider(env, "auto", "balanced").provider, "google");
+});
+
+test("automatic routing falls back safely when the configured default is unavailable", () => {
+  const env = {
+    AI_DEFAULT_PROVIDER: "anthropic",
+    GROQ_API_KEY: "configured-groq"
+  };
+  assert.equal(resolveProvider(env, "auto", "balanced").provider, "groq");
+});
+
+test("deep mode prefers Anthropic, then DeepSeek, when configured", () => {
+  assert.equal(resolveProvider({
+    GROQ_API_KEY: "configured-groq",
+    CLAUDE_API_KEY: "configured-claude",
+    DEEPSEEK_API_KEY: "configured-deepseek"
+  }, "auto", "deep").provider, "anthropic");
+  assert.equal(resolveProvider({
+    GROQ_API_KEY: "configured-groq",
+    DEEPSEEK_API_KEY: "configured-deepseek"
+  }, "auto", "deep").provider, "deepseek");
+});
+
+test("explicit provider selection never silently switches to another provider", () => {
+  const result = resolveProvider({ GROQ_API_KEY: "configured-groq" }, "anthropic", "balanced");
+  assert.deepEqual(result, { error: "PROVIDER_NOT_CONFIGURED", provider: "anthropic" });
+});
+
+test("automatic routing uses the documented provider priority when no default is configured", () => {
+  const result = resolveProvider({
+    OPENROUTER_API_KEY: "configured-openrouter",
+    GROQ_API_KEY: "configured-groq",
+    DEEPSEEK_API_KEY: "configured-deepseek"
+  }, "auto", "balanced");
+  assert.equal(result.provider, "openrouter");
+});
