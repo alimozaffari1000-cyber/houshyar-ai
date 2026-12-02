@@ -24,8 +24,12 @@ const clean = (value, max) => {
 export function protectNumericTokens(value) {
   if (typeof value !== "string") throw new TypeError("Expected text input");
   const tokens = [];
+  // Pick a marker namespace absent from the source so user text cannot collide
+  // with a generated placeholder and be corrupted during restoration.
+  let markerPrefix = "ZXQNUMTOKEN";
+  while (value.includes(markerPrefix)) markerPrefix += "X";
   const text = value.replace(/\d+(?:[.,:/-]\d+)*(?:%|‰)?/gu, token => {
-    const marker = "ZXQNUMTOKEN" + tokens.length + "QXZ";
+    const marker = markerPrefix + tokens.length + "QXZ";
     tokens.push({ marker, value: token });
     return marker;
   });

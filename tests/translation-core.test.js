@@ -45,7 +45,6 @@ test("translation instructions require exact preservation of numeric formats", (
   assert.match(prompt, /ZXQNUMTOKEN شروع و با QXZ تمام می‌شوند/);
 });
 
-
 test("protects and restores numeric tokens without changing their exact formatting", () => {
   const source = "Meeting at 9:30 on 2026-11-26. Total: 12.50 USD; order #104.";
   const protectedInput = protectNumericTokens(source);
@@ -65,4 +64,17 @@ test("numeric token protection leaves ordinary text untouched", () => {
   assert.equal(protectedInput.text, source);
   assert.deepEqual(protectedInput.tokens, []);
   assert.equal(restoreNumericTokens(source, protectedInput.tokens), source);
+});
+
+test("numeric placeholders do not collide with marker-like text supplied by users", () => {
+  const source = "Reference ZXQNUMTOKENQXZ stays literal; invoice 007-12.50 remains numeric.";
+  const protectedInput = protectNumericTokens(source);
+  assert.equal(protectedInput.tokens.length, 1);
+  assert.ok(protectedInput.text.includes("ZXQNUMTOKENX0QXZ"));
+  assert.ok(protectedInput.text.includes("ZXQNUMTOKENQXZ"));
+  const translated = "مرجع ZXQNUMTOKENQXZ؛ فاکتور ZXQNUMTOKENX0QXZ";
+  assert.equal(
+    restoreNumericTokens(translated, protectedInput.tokens),
+    "مرجع ZXQNUMTOKENQXZ؛ فاکتور 007-12.50"
+  );
 });
