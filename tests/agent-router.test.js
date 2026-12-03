@@ -9,6 +9,11 @@ test("routes translation, coding, analysis, research, content and planning tasks
   assert.equal(routeAgentRequest("برای این موضوع تحقیق کن و منابع بده").id, "research");
   assert.equal(routeAgentRequest("یک متن تبلیغاتی بنویس").id, "content");
   assert.equal(routeAgentRequest("یک نقشه راه مرحله به مرحله بده").id, "planner");
+  assert.equal(routeAgentRequest("برای لوگوی هوش‌یار ایده طراحی بده").id, "design");
+  assert.equal(routeAgentRequest("برای این محصول یک سناریوی ویدئویی بساز").id, "video");
+  assert.equal(routeAgentRequest("این فایل صوتی را به متن تبدیل کن").id, "audio");
+  assert.equal(routeAgentRequest("داده‌های فروش را نمودار کن").id, "data");
+  assert.equal(routeAgentRequest("این PDF را خلاصه کن").id, "documents");
   assert.equal(routeAgentRequest("سلام").id, "general");
 });
 
@@ -33,4 +38,7 @@ test("agent catalog exposes specialist roles without claiming live tool executio
   assert.ok(agents.every(agent => agent.status === "available"));
   assert.ok(agents.some(agent => agent.id === "wellness"));
   assert.ok(agents.some(agent => agent.id === "travel"));
+  for (const id of ["design", "video", "audio", "data", "documents"]) {
+    assert.ok(agents.some(agent => agent.id === id));
+  }
 });
