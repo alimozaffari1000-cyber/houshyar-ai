@@ -101,6 +101,7 @@ test("automatic routing uses the documented provider priority when no default is
 
 test("Arena provider is available only when an API key is configured", () => {
   assert.equal(listAvailableProviders({}).find(item => item.id === "arena").available, false);
+  assert.equal(listAvailableProviders({ ARENA_API_KEY: "test-key" }).find(item => item.id === "arena").available, false);
   assert.equal(listAvailableProviders({ ARENA_API_KEY: "test-key", ARENA_MODEL: "example-model" }).find(item => item.id === "arena").available, true);
 });
 
