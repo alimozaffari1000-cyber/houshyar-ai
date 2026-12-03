@@ -36,7 +36,7 @@ const RULES = [
   ["tutor", /آموزش|یاد بده|یادگیری|درس|توضیح بده|تمرین|معلم|آموزگار|teach|learn|lesson|explain|tutorial|tutor/iu],
   ["design", /طراحی|رابط کاربری|تجربه کاربری|لوگو|هویت بصری|تصویر بساز|عکس بساز|پوستر|گرافیک|design|ui design|ux design|logo|brand identity|image generation|graphic design/iu],
   ["video", /ویدئو|ویدیو|کلیپ|انیمیشن|استوری.?بورد|تدوین|حرکت دوربین|video|animation|storyboard|video editing/iu],
-  ["audio", /صدا|گفتار|گویندگی|تبدیل صوت|موسیقی|زیرنویس صوتی|speech to text|text to speech|audio|voiceover|music generation/iu],
+  ["audio", /صدا|صوت|گفتار|گویندگی|تبدیل صوت|موسیقی|زیرنویس صوتی|speech to text|text to speech|audio|voiceover|music generation/iu],
   ["data", /داده.?کاوی|تحلیل داده|نمودار|داشبورد|فایل اکسل|آمار|data analysis|data mining|dashboard|spreadsheet|visualization/iu],
   ["documents", /سند|فایل pdf|پی.?دی.?اف|خلاصه.?سازی فایل|استخراج متن|مقایسه اسناد|document|pdf|summarize file|extract text/iu],
   ["productivity", /کارهای روزانه|فهرست کار|وظایف|یادآوری|مدیریت زمان|بهره.?وری|کار بعدی|todo|task list|reminder|time management|productivity/iu],
