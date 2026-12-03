@@ -60,8 +60,8 @@ jobs:
             const normalize = (value) => value
               .normalize("NFKC")
               .toLocaleLowerCase("fa")
-              .replace(/[^\\p{L}\\p{N}\\s]/gu, " ")
-              .split(/\\s+/)
+              .replace(/[^\p{L}\p{N}\s]/gu, " ")
+              .split(/\s+/)
               .filter(token => token.length > 2);
             const currentTokens = new Set(normalize(issue.title || ""));
             const duplicateHints = [];
