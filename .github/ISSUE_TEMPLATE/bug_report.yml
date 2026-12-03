@@ -22,6 +22,18 @@ body:
         - سایر
     validations:
       required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: شدت مشکل
+      description: بر اساس اثر واقعی مشکل انتخاب کنید؛ اولویت نهایی با بررسی انسانی است.
+      options:
+        - بحرانی؛ سرویس یا قابلیت اصلی از کار افتاده
+        - زیاد؛ بخش مهمی قابل استفاده نیست
+        - معمولی؛ راه جایگزین وجود دارد
+        - کم؛ ایراد ظاهری یا جزئی
+    validations:
+      required: true
   - type: input
     id: app_version
     attributes:
