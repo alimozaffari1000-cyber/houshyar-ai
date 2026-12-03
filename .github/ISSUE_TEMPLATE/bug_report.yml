@@ -1,0 +1,76 @@
+name: گزارش باگ هوش‌یار
+description: ثبت خطا یا رفتار نادرست برای بررسی تیم توسعه
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        پیش از ثبت، لطفاً مطمئن شوید اطلاعات شخصی، رمز عبور، کلید API، توکن یا متن خصوصی گفتگو را وارد نمی‌کنید.
+  - type: dropdown
+    id: area
+    attributes:
+      label: بخش دارای مشکل
+      options:
+        - گفت‌وگو و پاسخ هوش مصنوعی
+        - ورود و حساب کاربری
+        - زبان و ترجمه
+        - ابزارها و فضای کار
+        - بازارگاه
+        - رابط کاربری موبایل
+        - سرعت یا اتصال
+        - سایر
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: نسخه یا نشانی صفحه
+      description: اگر نسخه را نمی‌دانید، نشانی صفحه را بنویسید.
+      placeholder: "مثلاً نسخه آزمایشی / صفحه اصلی"
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: دستگاه، سیستم‌عامل و مرورگر
+      placeholder: "مثلاً Android 13، Chrome"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: مراحل بازتولید
+      description: مرحله‌به‌مرحله توضیح دهید چه کاری انجام دادید.
+      placeholder: |
+        1. وارد صفحه ...
+        2. روی ...
+        3. نتیجه ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: انتظار شما چه بود؟
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: چه اتفاقی افتاد؟
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: تصویر یا پیام خطا (بدون اطلاعات حساس)
+      description: در صورت امکان تصویر را پیوست کنید. اطلاعات حساب و گفتگوهای خصوصی را محو کنید.
+    validations:
+      required: false
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: بررسی حریم خصوصی
+      options:
+        - label: تأیید می‌کنم رمز، کلید API، اطلاعات پرداخت یا محتوای خصوصی دیگران را در این گزارش قرار نداده‌ام.
+          required: true
