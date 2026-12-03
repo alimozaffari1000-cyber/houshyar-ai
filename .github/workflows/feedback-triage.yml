@@ -1,0 +1,140 @@
+name: Community Feedback Triage
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+  contents: read
+
+concurrency:
+  group: feedback-triage-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Classify structured feedback safely
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const body = typeof issue.body === "string" ? issue.body : "";
+            const existing = (issue.labels || []).map(label => typeof label === "string" ? label : label.name);
+            const isBug = existing.includes("bug") || (issue.title || "").startsWith("[Bug]");
+            const isFeature = existing.includes("enhancement") || (issue.title || "").startsWith("[Feature]");
+            const labels = new Set([isBug ? "bug" : isFeature ? "enhancement" : "needs-triage", "triage:human-review"]);
+
+            // Parse only exact form headings and compare against fixed choices.
+            // Issue text is untrusted: never evaluate it, execute it, or use it as a command.
+            const field = (heading) => {
+              const lines = body.split("\n");
+              const start = lines.indexOf("### " + heading);
+              if (start < 0) return "";
+              const values = [];
+              for (const line of lines.slice(start + 1)) {
+                if (line.startsWith("### ")) break;
+                values.push(line);
+              }
+              return values.join("\n").trim();
+            };
+
+            let priority = "priority:p3";
+            if (isBug) {
+              const severity = field("شدت مشکل");
+              if (severity.startsWith("بحرانی؛")) priority = "priority:p0";
+              else if (severity.startsWith("زیاد؛")) priority = "priority:p1";
+              else if (severity.startsWith("معمولی؛")) priority = "priority:p2";
+            } else if (isFeature) {
+              const impact = field("اهمیت این قابلیت برای شما");
+              if (impact.startsWith("ضروری؛")) priority = "priority:p1";
+              else if (impact.startsWith("زیاد؛")) priority = "priority:p2";
+              else priority = "priority:p3";
+            }
+            labels.add(priority);
+
+            // Conservative duplicate hints: compare against at most 100 open issues.
+            // A match is only a suggestion; never close or merge reports automatically.
+            const normalize = (value) => value
+              .normalize("NFKC")
+              .toLocaleLowerCase("fa")
+              .replace(/[^\p{L}\p{N}\s]/gu, " ")
+              .split(/\s+/)
+              .filter(token => token.length > 2);
+            const currentTokens = new Set(normalize(issue.title || ""));
+            const duplicateHints = [];
+            if (currentTokens.size >= 2) {
+              const openIssues = await github.rest.issues.listForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: "open",
+                per_page: 100,
+                sort: "created",
+                direction: "desc"
+              });
+              for (const candidate of openIssues.data) {
+                if (candidate.number === issue.number || candidate.pull_request) continue;
+                const tokens = new Set(normalize(candidate.title || ""));
+                const intersection = [...currentTokens].filter(token => tokens.has(token)).length;
+                const union = new Set([...currentTokens, ...tokens]).size;
+                const similarity = union ? intersection / union : 0;
+                if (intersection >= 2 && similarity >= 0.6) {
+                  const safeTitle = String(candidate.title || "بدون عنوان")
+                    .replace(/[\r\n]+/g, " ")
+                    .replace(/[@<>\[\]*_]/g, "")
+                    .slice(0, 120);
+                  duplicateHints.push({ number: candidate.number, title: safeTitle, url: candidate.html_url, similarity });
+                }
+              }
+            }
+            duplicateHints.sort((a, b) => b.similarity - a.similarity);
+            const topDuplicateHints = duplicateHints.slice(0, 3);
+
+            const definitions = {
+              "triage:human-review": { color: "ededed", description: "Requires human review; no automatic code changes" },
+              "priority:p0": { color: "b60205", description: "Potential critical service outage; verify manually" },
+              "priority:p1": { color: "d93f0b", description: "High impact; verify manually" },
+              "priority:p2": { color: "fbca04", description: "Normal priority; verify manually" },
+              "priority:p3": { color: "c5def5", description: "Low or future priority; verify manually" }
+            };
+
+            for (const name of labels) {
+              if (existing.includes(name)) continue;
+              if (definitions[name]) {
+                try {
+                  await github.rest.issues.getLabel({ owner: context.repo.owner, repo: context.repo.repo, name });
+                } catch (error) {
+                  if (error.status !== 404) throw error;
+                  await github.rest.issues.createLabel({
+                    owner: context.repo.owner, repo: context.repo.repo, name,
+                    color: definitions[name].color, description: definitions[name].description
+                  });
+                }
+              }
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: issue.number, labels: [name]
+              });
+            }
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: [
+                "گزارش شما به‌صورت اولیه دسته‌بندی شد.",
+                "",
+                "اولویت ثبت‌شده: " + priority,
+                "این برچسب صرفاً بر اساس گزینه انتخابی فرم است و به معنی تأیید شدت، تشخیص قطعی یا زمان‌بندی رفع نیست.",
+                "بررسی انسانی، تلاش برای بازتولید و سپس تست و بازبینی کد همچنان الزامی است.",
+                "",
+                ...(topDuplicateHints.length
+                  ? ["موارد مشابه احتمالی (صرفاً جهت بررسی انسانی):", ...topDuplicateHints.map(item => "- #" + item.number + " — " + item.title + " — " + item.url)]
+                  : ["در میان حداکثر ۱۰۰ گزارش باز اخیر، مورد مشابهِ با اطمینان کافی پیدا نشد."]),
+                "",
+                "گزارش‌های مشابه به‌صورت خودکار بسته یا ادغام نمی‌شوند؛ تشخیص نهایی با بازبین انسانی است.",
+                "لطفاً رمز عبور، کلید API، توکن، اطلاعات پرداخت یا متن خصوصی گفتگو را در Issue عمومی ارسال نکنید."
+              ].join("\n")
+            });

@@ -1573,3 +1573,36 @@ main[data-view="tools"] .welcome,main[data-view="translate"] .welcome{display:bl
   main[data-view="chat"] #chat-form{gap:3px!important}
 }
 @media(prefers-reduced-motion:reduce){main[data-view="chat"] *{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Community feedback links */
+.community-feedback{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:10px;
+}
+.community-feedback a{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:36px;
+  padding:7px 13px;
+  border:1px solid rgba(131,239,209,.25);
+  border-radius:10px;
+  color:#a9e8d8;
+  background:rgba(83,213,181,.055);
+  font:500 12px Vazirmatn,sans-serif;
+  text-decoration:none;
+  transition:background .18s ease,border-color .18s ease;
+}
+.community-feedback a:hover{
+  border-color:rgba(131,239,209,.55);
+  background:rgba(83,213,181,.12);
+}
+.community-feedback a:focus-visible{
+  outline:2px solid #83efd1;
+  outline-offset:3px;
+}
