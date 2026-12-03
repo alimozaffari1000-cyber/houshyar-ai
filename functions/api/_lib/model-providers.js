@@ -2,7 +2,6 @@ const CLAUDE_DEFAULT_MODEL = "claude-sonnet-5-5";
 const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
 const DEEPSEEK_DEFAULT_MODEL = "deepseek-flash";
 const OPENROUTER_DEFAULT_MODEL = "openrouter/free";
-const ARENA_DEFAULT_MODEL = "coding-router-preview";
 const CLOUDFLARE_AI_DEFAULT_MODEL = "@cf/zai-org/glm-4.7-flash";
 const CLOUDFLARE_AI_FALLBACK_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
@@ -13,7 +12,7 @@ export function listAvailableProviders(env = {}) {
     { id: "google", available: Boolean(env.GEMINI_API_KEY), defaultModel: env.GEMINI_MODEL || GEMINI_DEFAULT_MODEL },
     { id: "deepseek", available: Boolean(env.DEEPSEEK_API_KEY), defaultModel: env.DEEPSEEK_MODEL || DEEPSEEK_DEFAULT_MODEL },
     { id: "openrouter", available: Boolean(env.OPENROUTER_API_KEY), defaultModel: env.OPENROUTER_MODEL || OPENROUTER_DEFAULT_MODEL },
-    { id: "arena", available: Boolean(env.ARENA_API_KEY), defaultModel: env.ARENA_MODEL || ARENA_DEFAULT_MODEL },
+    { id: "arena", available: Boolean(env.ARENA_API_KEY && env.ARENA_MODEL), defaultModel: env.ARENA_MODEL || null },
     { id: "houshyar_local", available: Boolean(env.HOUSHYAR_MODEL_BASE_URL), defaultModel: env.HOUSHYAR_MODEL || "houshyar-local" },
     { id: "cloudflare_ai", available: typeof env.AI?.run === "function", defaultModel: env.CLOUDFLARE_AI_MODEL || CLOUDFLARE_AI_DEFAULT_MODEL }
   ];
@@ -37,8 +36,8 @@ export function resolveProvider(env = {}, requested = "auto", mode = "balanced")
 
 export async function requestModel({ provider, env, messages, model, signal, maxTokens = 1200, temperature = 0.5, webSearch = false, thinking = false }) {
   if (provider === "arena") {
-    if (!env.ARENA_API_KEY) throw new Error("provider_not_configured");
-    const selectedModel = model || env.ARENA_MODEL || "coding-router-preview";
+    if (!env.ARENA_API_KEY || !env.ARENA_MODEL) throw new Error("provider_not_configured");
+    const selectedModel = model || env.ARENA_MODEL;
     const response = await fetch("https://api.arena.ai/v1/chat/completions", {
       method: "POST",
       headers: {
