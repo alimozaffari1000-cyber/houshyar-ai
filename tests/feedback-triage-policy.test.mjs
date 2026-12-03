@@ -31,7 +31,7 @@ test("possible duplicates are hints only and never automatically closed", () => 
 
 test("untrusted issue text is not executed and suggested titles are sanitized", () => {
   assert.match(workflow, /Issue text is untrusted/);
-  assert.match(workflow, /replace\(\/[\\r\\n]/);
+  assert.ok(workflow.includes(".replace(/[\\\\r\\\\n]+/g, \" \" )") || workflow.includes(".replace(/[\\\\r\\\\n]+/g, \" \" )".replace(" \" )", "\")) || workflow.includes(".replace(/[\\\\r\\\\n]+/g, \" \"))");
   assert.match(workflow, /slice\(0, 120\)/);
   assert.doesNotMatch(workflow, /eval\(|new Function\(|execSync\(/);
 });
