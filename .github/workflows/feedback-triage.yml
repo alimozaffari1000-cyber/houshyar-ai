@@ -13,55 +13,80 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  acknowledge:
+  triage:
     runs-on: ubuntu-latest
     steps:
-      - name: Apply safe triage label
+      - name: Classify structured feedback safely
         uses: actions/github-script@v7
         with:
           script: |
             const issue = context.payload.issue;
-            const formLabels = (issue.labels || []).map(label => typeof label === "string" ? label : label.name);
-            const labelName = formLabels.includes("bug") ? "bug" :
-              formLabels.includes("enhancement") ? "enhancement" : "needs-triage";
+            const body = typeof issue.body === "string" ? issue.body : "";
+            const existing = (issue.labels || []).map(label => typeof label === "string" ? label : label.name);
+            const isBug = existing.includes("bug") || (issue.title || "").startsWith("[Bug]");
+            const isFeature = existing.includes("enhancement") || (issue.title || "").startsWith("[Feature]");
+            const labels = new Set([isBug ? "bug" : isFeature ? "enhancement" : "needs-triage", "triage:human-review"]);
 
-            try {
-              await github.rest.issues.getLabel({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                name: labelName
-              });
-            } catch (error) {
-              if (error.status !== 404) throw error;
-              await github.rest.issues.createLabel({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                name: labelName,
-                color: labelName === "bug" ? "d73a4a" : labelName === "enhancement" ? "a2eeef" : "ededed",
-                description: "Automatically applied to community feedback"
+            // Read only exact GitHub Issue Form headings and compare against fixed choices.
+            // Issue text is untrusted input: never evaluate it, execute it, or use it as a command.
+            const field = (heading) => {
+              const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const match = body.match(new RegExp("^### " + escaped + "\\s*\\n+([\\s\\S]*?)(?=\\n### |$)", "m"));
+              return match ? match[1].trim() : "";
+            };
+
+            let priority = "priority:p3";
+            if (isBug) {
+              const severity = field("شدت مشکل");
+              if (severity.startsWith("بحرانی؛")) priority = "priority:p0";
+              else if (severity.startsWith("زیاد؛")) priority = "priority:p1";
+              else if (severity.startsWith("معمولی؛")) priority = "priority:p2";
+            } else if (isFeature) {
+              const impact = field("اهمیت این قابلیت برای شما");
+              if (impact.startsWith("ضروری؛")) priority = "priority:p1";
+              else if (impact.startsWith("زیاد؛")) priority = "priority:p2";
+              else priority = "priority:p3";
+            }
+            labels.add(priority);
+
+            const definitions = {
+              "triage:human-review": { color: "ededed", description: "Requires human review; no automatic code changes" },
+              "priority:p0": { color: "b60205", description: "Potential critical service outage; verify manually" },
+              "priority:p1": { color: "d93f0b", description: "High impact; verify manually" },
+              "priority:p2": { color: "fbca04", description: "Normal priority; verify manually" },
+              "priority:p3": { color: "c5def5", description: "Low or future priority; verify manually" }
+            };
+
+            for (const name of labels) {
+              if (existing.includes(name)) continue;
+              if (definitions[name]) {
+                try {
+                  await github.rest.issues.getLabel({ owner: context.repo.owner, repo: context.repo.repo, name });
+                } catch (error) {
+                  if (error.status !== 404) throw error;
+                  await github.rest.issues.createLabel({
+                    owner: context.repo.owner, repo: context.repo.repo, name,
+                    color: definitions[name].color, description: definitions[name].description
+                  });
+                }
+              }
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: issue.number, labels: [name]
               });
             }
 
-            await github.rest.issues.addLabels({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: issue.number,
-              labels: [labelName]
-            });
-
-      - name: Acknowledge report
-        uses: actions/github-script@v7
-        with:
-          script: |
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: context.issue.number,
+              issue_number: issue.number,
               body: [
-                "گزارش شما در صف بررسی هوش‌یار ثبت شد.",
+                "گزارش شما به‌صورت اولیه دسته‌بندی شد.",
                 "",
-                "مراحل رسیدگی: بررسی اطلاعات، تلاش برای بازتولید، افزودن تست رگرسیون، اصلاح در شاخه جداگانه و بازبینی Pull Request.",
+                "اولویت ثبت‌شده: " + priority,
+                "این برچسب صرفاً بر اساس گزینه انتخابی فرم است و به معنی تأیید شدت، تشخیص قطعی یا زمان‌بندی رفع نیست.",
+                "بررسی انسانی، بررسی تکراری‌بودن، تلاش برای بازتولید و سپس تست و بازبینی کد همچنان الزامی است.",
                 "",
-                "لطفاً رمز عبور، کلید API، توکن، اطلاعات پرداخت یا متن خصوصی گفتگو را در Issue عمومی ارسال نکنید. ثبت گزارش به معنی تعهد به زمان مشخص برای رفع آن نیست."
-              ].join("\n")
+                "لطفاً رمز عبور، کلید API، توکن، اطلاعات پرداخت یا متن خصوصی گفتگو را در Issue عمومی ارسال نکنید."
+              ].join("\\n")
             });
