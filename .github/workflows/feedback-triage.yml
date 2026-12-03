@@ -55,6 +55,39 @@ jobs:
             }
             labels.add(priority);
 
+            // Conservative duplicate hints: compare against at most 100 open issues.
+            // A match is only a suggestion; never close or merge reports automatically.
+            const normalize = (value) => value
+              .normalize("NFKC")
+              .toLocaleLowerCase("fa")
+              .replace(/[^\\p{L}\\p{N}\\s]/gu, " ")
+              .split(/\\s+/)
+              .filter(token => token.length > 2);
+            const currentTokens = new Set(normalize(issue.title || ""));
+            const duplicateHints = [];
+            if (currentTokens.size >= 2) {
+              const openIssues = await github.rest.issues.listForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: "open",
+                per_page: 100,
+                sort: "created",
+                direction: "desc"
+              });
+              for (const candidate of openIssues.data) {
+                if (candidate.number === issue.number || candidate.pull_request) continue;
+                const tokens = new Set(normalize(candidate.title || ""));
+                const intersection = [...currentTokens].filter(token => tokens.has(token)).length;
+                const union = new Set([...currentTokens, ...tokens]).size;
+                const similarity = union ? intersection / union : 0;
+                if (intersection >= 2 && similarity >= 0.6) {
+                  duplicateHints.push({ number: candidate.number, title: candidate.title, url: candidate.html_url, similarity });
+                }
+              }
+            }
+            duplicateHints.sort((a, b) => b.similarity - a.similarity);
+            const topDuplicateHints = duplicateHints.slice(0, 3);
+
             const definitions = {
               "triage:human-review": { color: "ededed", description: "Requires human review; no automatic code changes" },
               "priority:p0": { color: "b60205", description: "Potential critical service outage; verify manually" },
@@ -91,8 +124,13 @@ jobs:
                 "",
                 "اولویت ثبت‌شده: " + priority,
                 "این برچسب صرفاً بر اساس گزینه انتخابی فرم است و به معنی تأیید شدت، تشخیص قطعی یا زمان‌بندی رفع نیست.",
-                "بررسی انسانی، بررسی تکراری‌بودن، تلاش برای بازتولید و سپس تست و بازبینی کد همچنان الزامی است.",
+                "بررسی انسانی، تلاش برای بازتولید و سپس تست و بازبینی کد همچنان الزامی است.",
                 "",
+                ...(topDuplicateHints.length
+                  ? ["موارد مشابه احتمالی (صرفاً جهت بررسی انسانی):", ...topDuplicateHints.map(item => "- #" + item.number + " — " + item.title + " — " + item.url)]
+                  : ["در میان حداکثر ۱۰۰ گزارش باز اخیر، مورد مشابهِ با اطمینان کافی پیدا نشد."]),
+                "",
+                "گزارش‌های مشابه به‌صورت خودکار بسته یا ادغام نمی‌شوند؛ تشخیص نهایی با بازبین انسانی است.",
                 "لطفاً رمز عبور، کلید API، توکن، اطلاعات پرداخت یا متن خصوصی گفتگو را در Issue عمومی ارسال نکنید."
               ].join("\n")
             });
