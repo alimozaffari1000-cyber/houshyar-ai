@@ -97,3 +97,41 @@ test("automatic routing uses the documented provider priority when no default is
   }, "auto", "balanced");
   assert.equal(result.provider, "openrouter");
 });
+
+
+test("Arena provider is available only when an API key is configured", () => {
+  assert.equal(listAvailableProviders({}).find(item => item.id === "arena").available, false);
+  assert.equal(listAvailableProviders({ ARENA_API_KEY: "test-key", ARENA_MODEL: "example-model" }).find(item => item.id === "arena").available, true);
+});
+
+test("Arena can be selected explicitly and uses the configured model", () => {
+  const selected = resolveProvider({ ARENA_API_KEY: "test-key", ARENA_MODEL: "example-model" }, "arena", "balanced");
+  assert.deepEqual(selected, { provider: "arena", model: "example-model" });
+});
+
+test("Arena adapter sends an OpenAI-compatible request and parses its response", async () => {
+  const originalFetch = globalThis.fetch;
+  let observed;
+  globalThis.fetch = async (url, options) => {
+    observed = { url, options };
+    return new Response(JSON.stringify({
+      model: "example-model",
+      choices: [{ message: { content: "Arena connected." } }],
+      usage: { prompt_tokens: 12, completion_tokens: 7, total_tokens: 19 }
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const result = await requestModel({
+      provider: "arena",
+      env: { ARENA_API_KEY: "test-key", ARENA_MODEL: "example-model" },
+      messages: [{ role: "user", content: "hello" }]
+    });
+    assert.equal(observed.url, "https://api.arena.ai/v1/chat/completions");
+    assert.equal(observed.options.headers.Authorization, "Bearer test-key");
+    assert.equal(JSON.parse(observed.options.body).model, "example-model");
+    assert.equal(result.reply, "Arena connected.");
+    assert.equal(result.usage.totalTokens, 19);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
