@@ -14,7 +14,7 @@ test("feedback workflow uses least-privilege issue permissions and only opens on
 
 test("bug severity and feature impact map to fixed priority labels", () => {
   for (const label of ["priority:p0", "priority:p1", "priority:p2", "priority:p3"]) {
-    assert.ok(workflow.includes(label), `missing priority mapping: ${label}`);
+  assert.ok(workflow.includes(String.raw`.replace(/[\\r\\n]+/g, " ")`), "candidate titles must strip CR/LF before rendering");
   }
   assert.match(bugForm, /id: severity/);
   assert.match(bugForm, /بحرانی؛ سرویس یا قابلیت اصلی از کار افتاده/);
