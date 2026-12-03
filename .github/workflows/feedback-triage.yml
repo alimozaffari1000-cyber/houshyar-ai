@@ -81,7 +81,11 @@ jobs:
                 const union = new Set([...currentTokens, ...tokens]).size;
                 const similarity = union ? intersection / union : 0;
                 if (intersection >= 2 && similarity >= 0.6) {
-                  duplicateHints.push({ number: candidate.number, title: candidate.title, url: candidate.html_url, similarity });
+                  const safeTitle = String(candidate.title || "بدون عنوان")
+                    .replace(/[\r\n]+/g, " ")
+                    .replace(/[@<>\[\]*_]/g, "")
+                    .slice(0, 120);
+                  duplicateHints.push({ number: candidate.number, title: safeTitle, url: candidate.html_url, similarity });
                 }
               }
             }
