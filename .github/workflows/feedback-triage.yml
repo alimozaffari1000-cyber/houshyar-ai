@@ -27,12 +27,18 @@ jobs:
             const isFeature = existing.includes("enhancement") || (issue.title || "").startsWith("[Feature]");
             const labels = new Set([isBug ? "bug" : isFeature ? "enhancement" : "needs-triage", "triage:human-review"]);
 
-            // Read only exact GitHub Issue Form headings and compare against fixed choices.
-            // Issue text is untrusted input: never evaluate it, execute it, or use it as a command.
+            // Parse only exact form headings and compare against fixed choices.
+            // Issue text is untrusted: never evaluate it, execute it, or use it as a command.
             const field = (heading) => {
-              const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-              const match = body.match(new RegExp("^### " + escaped + "\\s*\\n+([\\s\\S]*?)(?=\\n### |$)", "m"));
-              return match ? match[1].trim() : "";
+              const lines = body.split("\n");
+              const start = lines.indexOf("### " + heading);
+              if (start < 0) return "";
+              const values = [];
+              for (const line of lines.slice(start + 1)) {
+                if (line.startsWith("### ")) break;
+                values.push(line);
+              }
+              return values.join("\n").trim();
             };
 
             let priority = "priority:p3";
@@ -88,5 +94,5 @@ jobs:
                 "بررسی انسانی، بررسی تکراری‌بودن، تلاش برای بازتولید و سپس تست و بازبینی کد همچنان الزامی است.",
                 "",
                 "لطفاً رمز عبور، کلید API، توکن، اطلاعات پرداخت یا متن خصوصی گفتگو را در Issue عمومی ارسال نکنید."
-              ].join("\\n")
+              ].join("\n")
             });
