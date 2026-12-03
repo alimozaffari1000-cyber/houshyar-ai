@@ -1,0 +1,40 @@
+name: پیشنهاد قابلیت
+description: پیشنهاد بهبود یا قابلیت تازه برای هوش‌یار
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        پیشنهادها بررسی و اولویت‌بندی می‌شوند؛ ثبت پیشنهاد به معنی تعهد به زمان انتشار نیست.
+  - type: textarea
+    id: problem
+    attributes:
+      label: چه نیازی یا مشکلی دارید؟
+      description: وضعیت فعلی را توضیح دهید.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: چه راه‌حلی پیشنهاد می‌کنید؟
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: اهمیت این قابلیت برای شما
+      options:
+        - ضروری؛ مانع استفاده است
+        - زیاد؛ استفاده را بهتر می‌کند
+        - متوسط
+        - ایده آینده
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: حریم خصوصی
+      options:
+        - label: اطلاعات محرمانه، رمز یا کلید دسترسی در این پیشنهاد قرار نداده‌ام.
+          required: true
