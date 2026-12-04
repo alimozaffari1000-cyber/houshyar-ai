@@ -13,6 +13,8 @@ test("routes translation, coding, analysis, research, content and planning tasks
   assert.equal(routeAgentRequest("برای این محصول یک سناریوی ویدئویی بساز").id, "video");
   assert.equal(routeAgentRequest("این فایل صوتی را به متن تبدیل کن").id, "audio");
   assert.equal(routeAgentRequest("داده‌های فروش را نمودار کن").id, "data");
+  assert.equal(routeAgentRequest("برای این فایل اکسل تحلیل داده انجام بده").id, "data");
+  assert.equal(routeAgentRequest("سهام را از نظر ریسک تحلیل کن").id, "analyst");
   assert.equal(routeAgentRequest("این PDF را خلاصه کن").id, "documents");
   assert.equal(routeAgentRequest("سلام").id, "general");
 });
