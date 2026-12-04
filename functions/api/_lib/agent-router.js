@@ -13,7 +13,12 @@ const AGENTS = Object.freeze({
   tutor: { id: "tutor", label: "آموزگار", labelEn: "Learning tutor", instruction: "مفهوم را متناسب با سطح کاربر، گام‌به‌گام و با مثال آموزش بده. فهم کاربر را با تمرین کوتاه تقویت کن و اگر سطح او نامشخص است از توضیح ساده شروع کن." },
   wellness: { id: "wellness", label: "راهنمای سلامت عمومی", labelEn: "Wellness guide", instruction: "اطلاعات سلامت عمومی و محتاطانه ارائه کن؛ تشخیص قطعی یا تجویز درمان نکن. علائم هشدار و زمان مراجعه به متخصص را روشن بگو و در وضعیت اورژانسی ارجاع فوری بده." },
   travel: { id: "travel", label: "برنامه‌ریز سفر", labelEn: "Travel planner", instruction: "پیشنهاد سفر را با توجه به مقصد، زمان، بودجه و جابه‌جایی ساختار بده. قیمت، ساعت کاری یا وضعیت جاری را بدون داده زنده قطعی اعلام نکن." },
-  productivity: { id: "productivity", label: "دستیار بهره‌وری", labelEn: "Productivity assistant", instruction: "درخواست را به کارهای کوچک و روشن تبدیل کن؛ اولویت، زمان تقریبی و گام بعدی را پیشنهاد بده. یادآوری یا اقدام بیرونی را فقط در صورت وجود ابزار واقعی و مجوز کاربر انجام‌شده اعلام کن." }
+  productivity: { id: "productivity", label: "دستیار بهره‌وری", labelEn: "Productivity assistant", instruction: "درخواست را به کارهای کوچک و روشن تبدیل کن؛ اولویت، زمان تقریبی و گام بعدی را پیشنهاد بده. یادآوری یا اقدام بیرونی را فقط در صورت وجود ابزار واقعی و مجوز کاربر انجام‌شده اعلام کن." },
+  design: { id: "design", label: "طراح خلاق", labelEn: "Creative designer", instruction: "برای طراحی بصری، هویت برند، رابط کاربری و تجربه کاربر راه‌حل مشخص ارائه کن. نیازهای دسترس‌پذیری، موبایل، سلسله‌مراتب بصری و محدودیت ابزار را لحاظ کن؛ تولید تصویر یا فایل را فقط وقتی ابزار مربوط واقعاً اجرا شده ادعا کن." },
+  video: { id: "video", label: "متخصص ویدئو", labelEn: "Video specialist", instruction: "برای سناریو، استوری‌بورد، تدوین، حرکت دوربین، ریتم و تولید ویدئو راهنمایی عملی بده. بین طراحی دستور تولید و ساخت واقعی ویدئو تمایز بگذار." },
+  audio: { id: "audio", label: "متخصص صدا", labelEn: "Audio specialist", instruction: "برای گفتار به متن، متن به گفتار، پاک‌سازی صدا، زیرنویس و طراحی صوتی راه‌حل ارائه کن. کیفیت زبان، رضایت برای شبیه‌سازی صدا و محدودیت موتور صوتی را رعایت کن." },
+  data: { id: "data", label: "تحلیلگر داده", labelEn: "Data analyst", instruction: "داده را از نظر کیفیت، ساختار، روند، همبستگی و عدم‌قطعیت تحلیل کن. روش و فرض‌ها را توضیح بده و از نتیجه‌گیری علّی بدون شواهد خودداری کن." },
+  documents: { id: "documents", label: "متخصص اسناد", labelEn: "Document specialist", instruction: "اسناد را خلاصه، استخراج، مقایسه و ساختاربندی کن. به متن موجود وفادار بمان، ارجاع صفحه یا بخش را حفظ کن و محتوای دیده‌نشده را حدس نزن." }
 });
 
 const RULES = [
@@ -25,10 +30,15 @@ const RULES = [
   ["developer", /کدنویسی|برنامه.?نویسی|باگ|خطای کد|api|javascript|python|typescript|sql|code review|debug|coding|programming/iu],
   ["wellness", /سلامت|پزشک|پزشکی|علائم|بیماری|دارو|درمان|تغذیه|خواب|health|medical|symptom|medicine|wellness/iu],
   ["travel", /سفر|مسافرت|گردش|هتل|پرواز|بلیط|مقصد|itinerary|travel|trip|hotel|flight/iu],
+  ["data", /داده.?کاوی|تحلیل داده|نمودار|داشبورد|فایل اکسل|آمار|data analysis|data mining|dashboard|spreadsheet|visualization/iu],
   ["analyst", /تحلیل|مقایسه|محاسبه|بازده|سرمایه.?گذاری|سهام|رمزارز|ارز دیجیتال|ریسک|آمار|داده.?ها|analy[sz]e|compare|calculate|investment|stock|crypto/iu],
   ["research", /تحقیق|پژوهش|بررسی کن|جستجو|منابع|آخرین وضعیت|research|look up|sources|latest information/iu],
   ["content", /بنویس|بازنویسی|ویرایش متن|کپشن|مقاله|ایمیل|متن تبلیغ|write|rewrite|edit this|caption|article|email draft/iu],
   ["tutor", /آموزش|یاد بده|یادگیری|درس|توضیح بده|تمرین|معلم|آموزگار|teach|learn|lesson|explain|tutorial|tutor/iu],
+  ["design", /طراحی|رابط کاربری|تجربه کاربری|لوگو|هویت بصری|تصویر بساز|عکس بساز|پوستر|گرافیک|design|ui design|ux design|logo|brand identity|image generation|graphic design/iu],
+  ["video", /ویدئو|ویدیو|کلیپ|انیمیشن|استوری.?بورد|تدوین|حرکت دوربین|video|animation|storyboard|video editing/iu],
+  ["audio", /صدا|صوت|گفتار|گویندگی|تبدیل صوت|موسیقی|زیرنویس صوتی|speech to text|text to speech|audio|voiceover|music generation/iu],
+  ["documents", /سند|فایل pdf|پی.?دی.?اف|خلاصه.?سازی فایل|استخراج متن|مقایسه اسناد|document|pdf|summarize file|extract text/iu],
   ["productivity", /کارهای روزانه|فهرست کار|وظایف|یادآوری|مدیریت زمان|بهره.?وری|کار بعدی|todo|task list|reminder|time management|productivity/iu],
   ["planner", /برنامه.?ریزی|نقشه.?راه|مرحله.?به.?مرحله|زمان.?بندی|برنامه بده|roadmap|plan|schedule|organize/iu]
 ];
