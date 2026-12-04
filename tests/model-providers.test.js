@@ -5,7 +5,7 @@ import { onRequestPost, onRequestGet } from "../functions/api/chat.js";
 
 test("provider availability reflects server-side secrets only", () => {
   assert.deepEqual(listAvailableProviders({ GROQ_API_KEY: "g" }).map(item => [item.id, item.available]), [
-    ["groq", true], ["anthropic", false], ["google", false], ["deepseek", false], ["openrouter", false], ["houshyar_local", false], ["cloudflare_ai", false]
+    ["groq", true], ["anthropic", false], ["google", false], ["deepseek", false], ["openrouter", false], ["houshyar_local", false], ["cloudflare_ai", false], ["openai", false]
   ]);
   assert.equal(resolveProvider({ CLAUDE_API_KEY: "c" }, "auto", "balanced").provider, "anthropic");
 });
@@ -209,7 +209,7 @@ test("chat API enables Google grounding only for an explicitly selected Gemini p
 });
 test("DeepSeek appears as a server-secret-backed fourth provider and supports deep-mode routing", () => {
   assert.deepEqual(listAvailableProviders({ DEEPSEEK_API_KEY: "d" }).map(item => [item.id, item.available]), [
-    ["groq", false], ["anthropic", false], ["google", false], ["deepseek", true], ["openrouter", false], ["houshyar_local", false], ["cloudflare_ai", false]
+    ["groq", false], ["anthropic", false], ["google", false], ["deepseek", true], ["openrouter", false], ["houshyar_local", false], ["cloudflare_ai", false], ["openai", false]
   ]);
   assert.equal(resolveProvider({ GROQ_API_KEY: "g", DEEPSEEK_API_KEY: "d" }, "auto", "deep").provider, "deepseek");
   assert.deepEqual(resolveProvider({ GROQ_API_KEY: "g" }, "deepseek", "balanced"), {
@@ -389,4 +389,77 @@ test("OpenRouter is selectable, detected by health, and serves chat without othe
     const health = await onRequestGet({ env: { OPENROUTER_API_KEY: "test-openrouter-secret" } });
     assert.equal((await health.json()).providers.find(item => item.id === "openrouter").available, true);
   } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("OpenAI Responses adapter uses server secret, instructions, output token limit, and maps usage", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, init) => {
+    captured = { url, headers: init.headers, body: JSON.parse(init.body) };
+    return new Response(JSON.stringify({
+      id: "resp_test",
+      model: "gpt-6.2-sol",
+      output: [{ type: "message", content: [{ type: "output_text", text: "سلام از OpenAI" }] }],
+      usage: { input_tokens: 14, output_tokens: 9, total_tokens: 23 }
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const result = await requestModel({
+      provider: "openai",
+      env: { OPENAI_API_KEY: "openai-test-secret" },
+      messages: [
+        { role: "system", content: "دستورهای سیستم" },
+        { role: "user", content: "سلام" },
+        { role: "assistant", content: "درود" }
+      ],
+      maxTokens: 700
+    });
+    assert.equal(captured.url, "https://api.openai.com/v1/responses");
+    assert.equal(captured.headers.Authorization, "Bearer openai-test-secret");
+    assert.equal(captured.body.model, "gpt-6.2-sol");
+    assert.equal(captured.body.instructions, "دستورهای سیستم");
+    assert.deepEqual(captured.body.input, [
+      { role: "user", content: "سلام" },
+      { role: "assistant", content: "درود" }
+    ]);
+    assert.equal(captured.body.max_output_tokens, 700);
+    assert.equal(result.reply, "سلام از OpenAI");
+    assert.equal(result.model, "gpt-6.2-sol");
+    assert.deepEqual(result.usage, { promptTokens: 14, completionTokens: 9, totalTokens: 23 });
+    assert.equal(JSON.stringify(result).includes("openai-test-secret"), false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("OpenAI can be selected explicitly and chat health reports availability without affecting auto routing", async () => {
+  assert.equal(resolveProvider({ OPENAI_API_KEY: "openai-key", GROQ_API_KEY: "groq-key" }, "openai", "balanced").provider, "openai");
+  assert.equal(resolveProvider({ OPENAI_API_KEY: "openai-key", GROQ_API_KEY: "groq-key" }, "auto", "balanced").provider, "groq");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    model: "gpt-6.2-sol",
+    output_text: "پاسخ آزمایشی OpenAI",
+    usage: { input_tokens: 2, output_tokens: 3, total_tokens: 5 }
+  }), { status: 200, headers: { "content-type": "application/json" } });
+  try {
+    const request = new Request("https://houshyar.example/api/chat", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: "سلام", provider: "openai", mode: "balanced" })
+    });
+    const response = await onRequestPost({ request, env: { OPENAI_API_KEY: "test-openai-secret" } });
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.provider, "openai");
+    assert.equal(data.reply, "پاسخ آزمایشی OpenAI");
+    assert.equal(data.model, "gpt-6.2-sol");
+    assert.equal(JSON.stringify(data).includes("test-openai-secret"), false);
+    const health = await onRequestGet({ env: { OPENAI_API_KEY: "test-openai-secret" } });
+    assert.equal((await health.json()).providers.find(item => item.id === "openai").available, true);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("OpenAI provider rejects missing server-side credentials", async () => {
+  await assert.rejects(
+    requestModel({ provider: "openai", env: {}, messages: [{ role: "user", content: "سلام" }] }),
+    /provider_not_configured/
+  );
 });
