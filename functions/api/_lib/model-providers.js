@@ -67,7 +67,7 @@ export async function requestModel({ provider, env, messages, model, signal, max
       : Array.isArray(data?.output)
         ? data.output.flatMap(item => Array.isArray(item?.content) ? item.content : [])
           .filter(part => part?.type === "output_text" && typeof part.text === "string")
-          .map(part => part.text).join("\\n").trim()
+          .map(part => part.text).join("\n").trim()
         : "";
     if (!reply) throw new Error("provider_empty_reply");
     const usage = data.usage;
