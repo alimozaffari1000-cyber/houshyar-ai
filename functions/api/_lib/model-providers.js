@@ -2,6 +2,7 @@ const CLAUDE_DEFAULT_MODEL = "claude-sonnet-5-5";
 const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
 const DEEPSEEK_DEFAULT_MODEL = "deepseek-flash";
 const OPENROUTER_DEFAULT_MODEL = "openrouter/free";
+const OPENAI_DEFAULT_MODEL = "gpt-6.2-sol";
 const CLOUDFLARE_AI_DEFAULT_MODEL = "@cf/zai-org/glm-4.7-flash";
 const CLOUDFLARE_AI_FALLBACK_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
@@ -13,14 +14,15 @@ export function listAvailableProviders(env = {}) {
     { id: "deepseek", available: Boolean(env.DEEPSEEK_API_KEY), defaultModel: env.DEEPSEEK_MODEL || DEEPSEEK_DEFAULT_MODEL },
     { id: "openrouter", available: Boolean(env.OPENROUTER_API_KEY), defaultModel: env.OPENROUTER_MODEL || OPENROUTER_DEFAULT_MODEL },
     { id: "houshyar_local", available: Boolean(env.HOUSHYAR_MODEL_BASE_URL), defaultModel: env.HOUSHYAR_MODEL || "houshyar-local" },
-    { id: "cloudflare_ai", available: typeof env.AI?.run === "function", defaultModel: env.CLOUDFLARE_AI_MODEL || CLOUDFLARE_AI_DEFAULT_MODEL }
+    { id: "cloudflare_ai", available: typeof env.AI?.run === "function", defaultModel: env.CLOUDFLARE_AI_MODEL || CLOUDFLARE_AI_DEFAULT_MODEL },
+    { id: "openai", available: Boolean(env.OPENAI_API_KEY), defaultModel: env.OPENAI_MODEL || OPENAI_DEFAULT_MODEL }
   ];
 }
 
 export function resolveProvider(env = {}, requested = "auto", mode = "balanced") {
   const available = listAvailableProviders(env);
   const configured = new Set(available.filter(item => item.available).map(item => item.id));
-  const requestedId = ["groq", "anthropic", "google", "deepseek", "openrouter", "cloudflare_ai", "houshyar_local"].includes(requested) ? requested : "auto";
+  const requestedId = ["groq", "anthropic", "google", "deepseek", "openrouter", "cloudflare_ai", "houshyar_local", "openai"].includes(requested) ? requested : "auto";
   let selected = requestedId;
   if (requestedId === "auto") {
     if (mode === "deep" && configured.has("anthropic")) selected = "anthropic";
@@ -34,6 +36,52 @@ export function resolveProvider(env = {}, requested = "auto", mode = "balanced")
 }
 
 export async function requestModel({ provider, env, messages, model, signal, maxTokens = 1200, temperature = 0.5, webSearch = false, thinking = false }) {
+  if (provider === "openai") {
+    if (!env.OPENAI_API_KEY) throw new Error("provider_not_configured");
+    const selectedModel = model || env.OPENAI_MODEL || OPENAI_DEFAULT_MODEL;
+    const instructions = messages
+      .filter(item => item.role === "system" || item.role === "developer")
+      .map(item => item.content)
+      .join("\n\n");
+    const input = messages
+      .filter(item => item.role !== "system" && item.role !== "developer")
+      .map(item => ({ role: item.role, content: item.content }));
+    const response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + env.OPENAI_API_KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: selectedModel,
+        ...(instructions ? { instructions } : {}),
+        input,
+        max_output_tokens: maxTokens
+      }),
+      signal
+    });
+    if (!response.ok) throw new Error("provider_request_failed");
+    const data = await response.json();
+    const reply = typeof data?.output_text === "string"
+      ? data.output_text.trim()
+      : Array.isArray(data?.output)
+        ? data.output.flatMap(item => Array.isArray(item?.content) ? item.content : [])
+          .filter(part => part?.type === "output_text" && typeof part.text === "string")
+          .map(part => part.text).join("\\n").trim()
+        : "";
+    if (!reply) throw new Error("provider_empty_reply");
+    const usage = data.usage;
+    return {
+      reply,
+      model: data.model || selectedModel,
+      usage: usage ? {
+        promptTokens: usage.input_tokens || 0,
+        completionTokens: usage.output_tokens || 0,
+        totalTokens: usage.total_tokens || 0
+      } : null
+    };
+  }
+
   if (provider === "openrouter") {
     if (!env.OPENROUTER_API_KEY) throw new Error("provider_not_configured");
     const selectedModel = model || env.OPENROUTER_MODEL || OPENROUTER_DEFAULT_MODEL;
