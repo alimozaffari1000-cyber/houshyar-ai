@@ -30,6 +30,7 @@ const RULES = [
   ["developer", /کدنویسی|برنامه.?نویسی|باگ|خطای کد|api|javascript|python|typescript|sql|code review|debug|coding|programming/iu],
   ["wellness", /سلامت|پزشک|پزشکی|علائم|بیماری|دارو|درمان|تغذیه|خواب|health|medical|symptom|medicine|wellness/iu],
   ["travel", /سفر|مسافرت|گردش|هتل|پرواز|بلیط|مقصد|itinerary|travel|trip|hotel|flight/iu],
+  ["data", /داده.?کاوی|تحلیل داده|نمودار|داشبورد|فایل اکسل|آمار|data analysis|data mining|dashboard|spreadsheet|visualization/iu],
   ["analyst", /تحلیل|مقایسه|محاسبه|بازده|سرمایه.?گذاری|سهام|رمزارز|ارز دیجیتال|ریسک|آمار|داده.?ها|analy[sz]e|compare|calculate|investment|stock|crypto/iu],
   ["research", /تحقیق|پژوهش|بررسی کن|جستجو|منابع|آخرین وضعیت|research|look up|sources|latest information/iu],
   ["content", /بنویس|بازنویسی|ویرایش متن|کپشن|مقاله|ایمیل|متن تبلیغ|write|rewrite|edit this|caption|article|email draft/iu],
@@ -37,7 +38,6 @@ const RULES = [
   ["design", /طراحی|رابط کاربری|تجربه کاربری|لوگو|هویت بصری|تصویر بساز|عکس بساز|پوستر|گرافیک|design|ui design|ux design|logo|brand identity|image generation|graphic design/iu],
   ["video", /ویدئو|ویدیو|کلیپ|انیمیشن|استوری.?بورد|تدوین|حرکت دوربین|video|animation|storyboard|video editing/iu],
   ["audio", /صدا|صوت|گفتار|گویندگی|تبدیل صوت|موسیقی|زیرنویس صوتی|speech to text|text to speech|audio|voiceover|music generation/iu],
-  ["data", /داده.?کاوی|تحلیل داده|نمودار|داشبورد|فایل اکسل|آمار|data analysis|data mining|dashboard|spreadsheet|visualization/iu],
   ["documents", /سند|فایل pdf|پی.?دی.?اف|خلاصه.?سازی فایل|استخراج متن|مقایسه اسناد|document|pdf|summarize file|extract text/iu],
   ["productivity", /کارهای روزانه|فهرست کار|وظایف|یادآوری|مدیریت زمان|بهره.?وری|کار بعدی|todo|task list|reminder|time management|productivity/iu],
   ["planner", /برنامه.?ریزی|نقشه.?راه|مرحله.?به.?مرحله|زمان.?بندی|برنامه بده|roadmap|plan|schedule|organize/iu]
