@@ -17,7 +17,7 @@
 
 - Repository: مخزن فعلی Houshyar AI
 - Branch: `feat/render-node-chat-adapter`
-- Runtime: Node
+- Runtime: Node 22 (با فایل `.node-version` تثبیت شده است)
 - Build Command: `npm install --ignore-scripts --no-audit`
 - Start Command: `npm run start:api`
 - Region: Frankfurt (نزدیک‌تر به کاربران اروپایی؛ دسترسی کاربران ایران باید جداگانه آزمایش شود)
