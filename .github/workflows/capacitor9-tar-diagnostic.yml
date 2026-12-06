@@ -1,0 +1,33 @@
+name: Capacitor 9 Tar Diagnostic
+on:
+  push:
+    branches:
+      - diagnostic/capacitor9-tar
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install without lifecycle scripts
+        run: npm install --ignore-scripts --no-audit
+      - name: Print tar dependency tree
+        run: |
+          npm ls @capacitor/cli tar --all || true
+          npm explain tar || true
+      - name: Capture audit summary
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=commonjs -e '
+            const report = require("./npm-audit.json");
+            console.log(JSON.stringify({
+              metadata: report.metadata,
+              tar: report.vulnerabilities?.tar ?? null
+            }, null, 2));
+          '
