@@ -1,0 +1,39 @@
+name: Capacitor 9 Tar Diagnostic
+on:
+  push:
+    branches:
+      - diagnostic/capacitor9-tar
+  pull_request:
+    paths:
+      - ".github/workflows/capacitor9-tar-diagnostic.yml"
+      - "package.json"
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install baseline without lifecycle scripts
+        run: npm install --ignore-scripts --no-audit
+      - name: Confirm baseline tar dependency
+        run: |
+          npm ls @capacitor/cli tar --all || true
+          npm explain tar || true
+      - name: Test temporary tar 8.0.2 override
+        run: |
+          npm pkg set 'overrides.tar=8.0.2'
+          npm install --ignore-scripts --no-audit
+          npm ls @capacitor/cli tar --all
+          npm audit --audit-level=high
+      - name: Run project QA
+        run: npm run qa
+      - name: Run agent checks
+        run: npm run agent:check
+      - name: Verify production build
+        run: npm run build
