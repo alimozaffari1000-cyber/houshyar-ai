@@ -1,0 +1,31 @@
+name: Main Tar Override Compatibility
+on:
+  push:
+    branches:
+      - diagnostic/tar-override-main
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install baseline
+        run: npm install --ignore-scripts --no-audit
+      - name: Apply temporary tar patch
+        run: |
+          npm pkg set 'overrides.tar=8.0.2'
+          npm install --ignore-scripts --no-audit
+          npm ls @capacitor/cli tar --all
+          npm audit --audit-level=high
+      - name: Run QA
+        run: npm run qa
+      - name: Run agent checks
+        run: npm run agent:check
+      - name: Build
+        run: npm run build
