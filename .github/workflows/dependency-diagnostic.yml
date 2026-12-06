@@ -1,0 +1,48 @@
+name: Houshyar Dependency Diagnostic
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/dependency-diagnostic.yml"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install without lifecycle scripts
+        run: npm install --ignore-scripts --no-audit
+      - name: Print tar dependency tree
+        run: |
+          npm ls tar --all || true
+          npm explain tar || true
+      - name: Capture audit details
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=commonjs -e '
+            const report = require("./npm-audit.json");
+            console.log(JSON.stringify({
+              metadata: report.metadata,
+              tar: report.vulnerabilities?.tar ?? null,
+              advisories: Object.entries(report.vulnerabilities ?? {}).map(([name, item]) => ({
+                name, severity: item.severity, range: item.range,
+                nodes: item.nodes, fixAvailable: item.fixAvailable,
+                via: item.via
+              }))
+            }, null, 2));
+          '
+      - name: Upload diagnostic report
+        uses: actions/upload-artifact@v6
+        with:
+          name: dependency-diagnostic
+          path: npm-audit.json
+          if-no-files-found: error
+          retention-days: 7
