@@ -89,15 +89,17 @@ async function readBody(req) {
   }
   const chunks = [];
   let size = 0;
+  let tooLarge = false;
   for await (const chunk of req) {
     size += chunk.length;
     if (size > MAX_BODY_BYTES) {
+      tooLarge = true;
       chunks.length = 0;
-      req.resume();
-      return { error: "BODY_TOO_LARGE" };
+      continue;
     }
-    chunks.push(chunk);
+    if (!tooLarge) chunks.push(chunk);
   }
+  if (tooLarge) return { error: "BODY_TOO_LARGE" };
   return { body: Buffer.concat(chunks).toString("utf8") };
 }
 
@@ -174,9 +176,9 @@ export function createApiServer({ env = process.env } = {}) {
 
     try {
       const headers = new Headers();
-      for (const [key, value] of Object.entries(req.headers)) {
+      for (const key of ["content-type", "content-length", "cookie", "origin"]) {
+        const value = req.headers[key];
         if (typeof value === "string") headers.set(key, value);
-        else if (Array.isArray(value)) headers.set(key, value.join(", "));
       }
       const request = new Request("https://houshyar-render.internal/api/chat", {
         method: "POST",
