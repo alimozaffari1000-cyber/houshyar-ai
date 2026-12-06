@@ -3,6 +3,10 @@ on:
   push:
     branches:
       - diagnostic/capacitor9-tar
+  pull_request:
+    paths:
+      - ".github/workflows/capacitor9-tar-diagnostic.yml"
+      - "package.json"
 permissions:
   contents: read
 jobs:
