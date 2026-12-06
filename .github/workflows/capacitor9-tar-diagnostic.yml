@@ -15,19 +15,21 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Install without lifecycle scripts
+      - name: Install baseline without lifecycle scripts
         run: npm install --ignore-scripts --no-audit
-      - name: Print tar dependency tree
+      - name: Confirm baseline tar dependency
         run: |
           npm ls @capacitor/cli tar --all || true
           npm explain tar || true
-      - name: Capture audit summary
+      - name: Test temporary tar 8.0.2 override
         run: |
-          npm audit --json > npm-audit.json || true
-          node --input-type=commonjs -e '
-            const report = require("./npm-audit.json");
-            console.log(JSON.stringify({
-              metadata: report.metadata,
-              tar: report.vulnerabilities?.tar ?? null
-            }, null, 2));
-          '
+          npm pkg set 'overrides.tar=8.0.2'
+          npm install --ignore-scripts --no-audit
+          npm ls @capacitor/cli tar --all
+          npm audit --audit-level=high
+      - name: Run project QA
+        run: npm run qa
+      - name: Run agent checks
+        run: npm run agent:check
+      - name: Verify production build
+        run: npm run build
