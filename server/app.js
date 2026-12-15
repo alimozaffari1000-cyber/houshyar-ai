@@ -121,7 +121,7 @@ export function createApiServer({ env = process.env } = {}) {
   const consumeRateLimit = createRateLimiter(env);
   const runtimeEnv = createRuntimeEnv(env);
 
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     const url = new URL(req.url || "/", "http://localhost");
     if (url.pathname === "/healthz" && req.method === "GET") {
       return json(res, 200, { service: "Houshyar Node API", status: "ok" });
@@ -199,4 +199,12 @@ export function createApiServer({ env = process.env } = {}) {
       res.destroy();
     }
   });
+
+  // Bound slow headers, incomplete request bodies, and idle sockets.
+  // requestTimeout limits the total time allowed to receive a complete request.
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 30_000;
+  server.timeout = 35_000;
+  server.keepAliveTimeout = 5_000;
+  return server;
 }
