@@ -13,6 +13,14 @@ async function withServer(env, run) {
   }
 }
 
+test("HTTP server enforces bounded request and socket timeouts", () => {
+  const server = createApiServer({ env: {} });
+  assert.equal(server.headersTimeout, 15_000);
+  assert.equal(server.requestTimeout, 30_000);
+  assert.equal(server.timeout, 35_000);
+  assert.equal(server.keepAliveTimeout, 5_000);
+});
+
 test("health endpoint is available without enabling chat", async () => {
   await withServer({}, async base => {
     const response = await fetch(base + "/healthz");
