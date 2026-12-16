@@ -1,4 +1,5 @@
 import test from "node:test";
+import { request as httpRequest } from "node:http";
 import assert from "node:assert/strict";
 import { createApiServer } from "../server/app.js";
 
@@ -82,5 +83,55 @@ test("chat endpoint applies the per-minute request limit", async () => {
     const second = await send();
     assert.equal(second.status, 429);
     assert.equal((await second.json()).error, "RATE_LIMITED");
+  });
+});
+
+function sendIncompleteRequest(port, headers, bodyChunk) {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest({
+      host: "127.0.0.1",
+      port,
+      path: "/api/chat",
+      method: "POST",
+      headers: {
+        Origin: "https://houshyar-ai.pages.dev",
+        "Content-Type": "application/json",
+        ...headers
+      }
+    }, response => {
+      response.resume();
+      response.on("end", () => resolve({
+        status: response.statusCode,
+        connection: response.headers.connection
+      }));
+    });
+    req.setTimeout(3000, () => req.destroy(new Error("request timed out")));
+    req.on("error", reject);
+    if (bodyChunk) req.write(bodyChunk);
+    // Intentionally leave the request body open to verify early rejection.
+  });
+}
+
+test("oversized declared bodies are rejected without draining the upload", async () => {
+  await withServer({
+    CHAT_API_ENABLED: "true",
+    ALLOWED_ORIGINS: "https://houshyar-ai.pages.dev"
+  }, async base => {
+    const port = Number(new URL(base).port);
+    const result = await sendIncompleteRequest(port, { "Content-Length": String(32 * 1024 + 1) });
+    assert.equal(result.status, 413);
+    assert.equal(result.connection, "close");
+  });
+});
+
+test("oversized chunked bodies are rejected as soon as the limit is crossed", async () => {
+  await withServer({
+    CHAT_API_ENABLED: "true",
+    ALLOWED_ORIGINS: "https://houshyar-ai.pages.dev"
+  }, async base => {
+    const port = Number(new URL(base).port);
+    const result = await sendIncompleteRequest(port, {}, Buffer.alloc(32 * 1024 + 1, 97));
+    assert.equal(result.status, 413);
+    assert.equal(result.connection, "close");
   });
 });

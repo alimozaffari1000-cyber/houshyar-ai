@@ -81,26 +81,38 @@ function createRateLimiter(env) {
   };
 }
 
-async function readBody(req) {
-  const declared = Number(req.headers["content-length"]);
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
-    req.resume();
-    return { error: "BODY_TOO_LARGE" };
-  }
-  const chunks = [];
-  let size = 0;
-  let tooLarge = false;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > MAX_BODY_BYTES) {
-      tooLarge = true;
-      chunks.length = 0;
-      continue;
+function readBody(req) {
+  return new Promise(resolve => {
+    const declared = Number(req.headers["content-length"]);
+    if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+      req.pause();
+      resolve({ error: "BODY_TOO_LARGE" });
+      return;
     }
-    if (!tooLarge) chunks.push(chunk);
-  }
-  if (tooLarge) return { error: "BODY_TOO_LARGE" };
-  return { body: Buffer.concat(chunks).toString("utf8") };
+    const chunks = [];
+    let size = 0;
+    let settled = false;
+    req.on("data", chunk => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        settled = true;
+        chunks.length = 0;
+        req.pause();
+        resolve({ error: "BODY_TOO_LARGE" });
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (!settled) resolve({ body: Buffer.concat(chunks).toString("utf8") });
+    });
+    req.on("error", () => {
+      if (!settled) resolve({ error: "REQUEST_BODY_UNAVAILABLE" });
+    });
+    req.on("aborted", () => {
+      if (!settled) resolve({ error: "REQUEST_BODY_UNAVAILABLE" });
+    });
+  });
 }
 
 function createRuntimeEnv(source) {
@@ -166,7 +178,10 @@ export function createApiServer({ env = process.env } = {}) {
       return json(res, 415, { error: "UNSUPPORTED_MEDIA_TYPE" }, cors);
     }
     const parsed = await readBody(req);
-    if (parsed.error) return json(res, 413, { error: parsed.error }, cors);
+    if (parsed.error) {
+      res.once("finish", () => req.socket.destroy());
+      return json(res, 413, { error: parsed.error }, { ...cors, Connection: "close" });
+    }
 
     const controller = new AbortController();
     req.on("aborted", () => controller.abort("client_disconnected"));
