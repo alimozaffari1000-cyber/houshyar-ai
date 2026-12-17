@@ -7,6 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
+    "start:api": "node server/index.js",
     "qa": "node --test",
     "agent:check": "node scripts/agent-check.mjs",
     "agent:repair": "node scripts/agent-repair.mjs",
