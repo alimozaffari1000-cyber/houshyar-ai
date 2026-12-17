@@ -108,6 +108,7 @@ function sendIncompleteRequest(port, headers, bodyChunk) {
     req.setTimeout(3000, () => req.destroy(new Error("request timed out")));
     req.on("error", reject);
     if (bodyChunk) req.write(bodyChunk);
+    else req.flushHeaders();
     // Intentionally leave the request body open to verify early rejection.
   });
 }
