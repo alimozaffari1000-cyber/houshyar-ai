@@ -53,7 +53,7 @@ npm run quality:check
 - Output directory: dist
 - Root directory: /
 
-برای حساب کاربری، D1 با binding دقیق DB و migrationهای 0001 تا 0003 لازم است. تأیید ایمیل به دامنه HTTPS، سرویس ایمیل سازگار و secrets نیاز دارد. راهنمای مرحله‌به‌مرحله در CLOUDFLARE-SETUP-FA.md است.
+برای حساب کاربری، D1 با binding دقیق DB و migrationهای 0001 تا 0006 لازم است. تأیید ایمیل به دامنه HTTPS، سرویس ایمیل سازگار و secrets نیاز دارد. راهنمای مرحله‌به‌مرحله در CLOUDFLARE-SETUP-FA.md است.
 
 ## وضعیت آمادگی انتشار
 
