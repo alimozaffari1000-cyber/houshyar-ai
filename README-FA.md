@@ -53,7 +53,7 @@ npm run quality:check
 - Output directory: dist
 - Root directory: /
 
-برای حساب کاربری، D1 با binding دقیق DB و migrationهای 0001 تا 0006 لازم است. تأیید ایمیل به دامنه HTTPS، سرویس ایمیل سازگار و secrets نیاز دارد. راهنمای مرحله‌به‌مرحله در CLOUDFLARE-SETUP-FA.md است.
+برای حساب کاربری، D1 با binding دقیق DB و migrationهای 0001 تا 0007 لازم است. تأیید ایمیل به دامنه HTTPS، سرویس ایمیل سازگار و secrets نیاز دارد. راهنمای مرحله‌به‌مرحله در CLOUDFLARE-SETUP-FA.md است.
 
 ## وضعیت آمادگی انتشار
 
@@ -61,6 +61,6 @@ npm run quality:check
 
 هیچ کلید محرمانه‌ای را در GitHub، کد فرانت‌اند یا گفتگو قرار ندهید.
 
-
 ## چند ارائه‌دهنده هوش مصنوعی
+
 راهنمای اتصال Claude و انتخاب مدل‌ها در فایل `MULTI-PROVIDER-SETUP-FA.md` قرار دارد. تا زمان ثبت `CLAUDE_API_KEY` در Cloudflare Pages Production و اجرای آزمون end-to-end، اتصال Claude عملیاتی محسوب نمی‌شود.
